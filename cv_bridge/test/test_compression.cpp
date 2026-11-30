@@ -23,6 +23,7 @@ TEST(CvBridgeTest, compression)
 
     sensor_msgs::msg::CompressedImage::SharedPtr msg =
       cv_bridge::CvImage(header, format, in).toCompressedImageMsg(cv_bridge::PNG);
+    EXPECT_EQ(msg->format, "png");
     const cv_bridge::CvImageConstPtr out = cv_bridge::toCvCopy(msg, format);
 
     EXPECT_EQ(out->image.channels(), 3);
@@ -81,6 +82,9 @@ TEST(CvBridgeTest, compression16bit)
       msg = cv_bridge::CvImage(header, src_encoding, in).toCompressedImageMsg(cv_bridge::PNG))
       << src_encoding;
 
+    // The format tells readers that the data is 16 bit. #382
+    EXPECT_EQ(msg->format, "16UC1; png compressed") << src_encoding;
+
     // The payload itself is 16 bit
     const cv::Mat buffer(1, static_cast<int>(msg->data.size()), CV_8UC1, msg->data.data());
     const cv::Mat decoded = cv::imdecode(buffer, cv::IMREAD_UNCHANGED);
@@ -103,6 +107,28 @@ TEST(CvBridgeTest, compression16bit)
   }
 }
 
+// JPEG 2000 also stores 16 bits, so it announces the type too. The Python cv_bridge does the same.
+TEST(CvBridgeTest, compression16bitJp2)
+{
+  std_msgs::msg::Header header;
+  // A smooth 16 bit gradient, like a depth image. OpenJPEG cannot encode very small images
+  // with its default settings.
+  cv::Mat_<uint16_t> in(64, 64);
+  for (int y = 0; y < in.rows; ++y) {
+    for (int x = 0; x < in.cols; ++x) {
+      in(y, x) = static_cast<uint16_t>(1000 + 400 * (x + y));
+    }
+  }
+
+  const sensor_msgs::msg::CompressedImage::SharedPtr msg =
+    cv_bridge::CvImage(header, "mono16", in).toCompressedImageMsg(cv_bridge::JP2);
+  EXPECT_EQ(msg->format, "16UC1; jp2 compressed");
+  const cv_bridge::CvImageConstPtr out = cv_bridge::toCvCopy(msg, "");
+  EXPECT_EQ(out->image.type(), CV_16UC1);
+  // OpenCV writes JPEG 2000 lossy by default, but the values keep their 16 bit range
+  EXPECT_LE(cv::norm(out->image, in, cv::NORM_INF), 100);
+}
+
 // Formats that store 8 bits get the 16 bit image scaled down, not saturated at 255.
 TEST(CvBridgeTest, compression16bitTo8bitFormat)
 {
@@ -113,6 +139,8 @@ TEST(CvBridgeTest, compression16bitTo8bitFormat)
   for (const std::string src_encoding : {"mono16", "16UC1"}) {
     const sensor_msgs::msg::CompressedImage::SharedPtr msg =
       cv_bridge::CvImage(header, src_encoding, in).toCompressedImageMsg(cv_bridge::BMP);
+    // The payload is 8 bit, so the format stays bare
+    EXPECT_EQ(msg->format, "bmp") << src_encoding;
     const cv_bridge::CvImageConstPtr out = cv_bridge::toCvCopy(msg, "");
     EXPECT_EQ(out->encoding, "mono8") << src_encoding;
     EXPECT_EQ(out->image.type(), CV_8UC1) << src_encoding;

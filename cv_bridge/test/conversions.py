@@ -98,6 +98,17 @@ class TestConversions(unittest.TestCase):
             self.assertEqual(decoded.dtype, np.uint16, msg=(dst_format, shape))
             np.testing.assert_array_equal(decoded, img.squeeze(), err_msg=dst_format)
 
+        # jp2 keeps 16 bits too, as in C++. OpenJPEG cannot encode very small images, and
+        # OpenCV writes it lossy by default, so the values are only close.
+        gradient = 1000 + 400 * np.add.outer(np.arange(64), np.arange(64))
+        for img, cv_type in ((gradient.astype(np.uint16), '16UC1'),
+                             (np.dstack([gradient] * 3).astype(np.uint16), '16UC3')):
+            msg = br.cv2_to_compressed_imgmsg(img, 'jp2')
+            self.assertEqual(msg.format, '%s; jp2 compressed' % cv_type)
+            decoded = br.compressed_imgmsg_to_cv2(msg)
+            self.assertEqual(decoded.dtype, np.uint16)
+            self.assertLessEqual(np.abs(decoded.astype(int) - img).max(), 100)
+
         # Signed and floating point images are stored as 8 bits, so no type is announced.
         for dtype in (np.int8, np.int16, np.int32, np.float32, np.float64):
             for shape in ((4, 4), (4, 4, 3)):

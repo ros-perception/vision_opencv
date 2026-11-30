@@ -81,6 +81,52 @@ TEST(CvBridgeTest, initialization)
   }
 }
 
+// The geometry checks must not wrap around in 32-bit arithmetic, otherwise a message whose
+// data is much smaller than its declared geometry is accepted and read out of bounds.
+TEST(CvBridgeTest, imageGeometryOverflow)
+{
+  // height * step == 65537 * 65536 wraps to 65536 in 32 bits, which equals data.size()
+  {
+    sensor_msgs::msg::Image image;
+    image.encoding = "bgr8";
+    image.width = 16384;
+    image.height = 65537;
+    image.step = 65536;
+    image.is_bigendian = false;
+    image.data.resize(65536);
+
+    EXPECT_THROW(cv_bridge::toCvCopy(image, "bgr8"), cv_bridge::Exception);
+    EXPECT_THROW(cv_bridge::toCvCopy(image, "mono8"), cv_bridge::Exception);
+    EXPECT_THROW(cv_bridge::toCvShare(image, nullptr), cv_bridge::Exception);
+  }
+
+  // width * byte_depth * num_channels == 0x40000001 * 1 * 4 wraps to 4 in 32 bits
+  {
+    sensor_msgs::msg::Image image;
+    image.encoding = "bgra8";
+    image.width = 0x40000001u;
+    image.height = 1;
+    image.step = 4;
+    image.is_bigendian = false;
+    image.data.resize(4);
+
+    EXPECT_THROW(cv_bridge::toCvCopy(image, "bgra8"), cv_bridge::Exception);
+    EXPECT_THROW(cv_bridge::toCvShare(image, nullptr), cv_bridge::Exception);
+  }
+
+  // Dimensions that do not fit in the int used by cv::Mat
+  {
+    sensor_msgs::msg::Image image;
+    image.encoding = "mono8";
+    image.width = 0;
+    image.height = 0x80000000u;
+    image.step = 0;
+    image.is_bigendian = false;
+
+    EXPECT_THROW(cv_bridge::toCvCopy(image, "mono8"), cv_bridge::Exception);
+  }
+}
+
 TEST(CvBridgeTest, imageMessageStep)
 {
   // Test 1: image step is padded
@@ -143,6 +189,55 @@ TEST(CvBridgeTest, imageMessageConversion)
   ASSERT_EQ(static_cast<int>(imgmsg.width), cv_ptr->image.cols);
   ASSERT_EQ(10, cv_ptr->image.channels());
   ASSERT_EQ(imgmsg.step, cv_ptr->image.step[0]);
+}
+
+// Converting from a generic OpenCV type to a mono/color encoding is rejected.
+// The error message must not claim that the destination is a "color" encoding. #431
+TEST(CvBridgeTest, genericToColorConversionErrorMessage)
+{
+  sensor_msgs::msg::Image imgmsg;
+  imgmsg.height = 4;
+  imgmsg.width = 4;
+  imgmsg.is_bigendian = false;
+  imgmsg.encoding = sensor_msgs::image_encodings::TYPE_16UC1;
+  imgmsg.step = imgmsg.width * 2;
+  imgmsg.data.resize(imgmsg.height * imgmsg.step);
+
+  try {
+    cv_bridge::toCvCopy(imgmsg, sensor_msgs::image_encodings::MONO16);
+    FAIL() << "Expected cv_bridge::Exception";
+  } catch (const cv_bridge::Exception & e) {
+    const std::string what = e.what();
+    EXPECT_NE(what.find("Cannot convert from [16UC1] to [mono16]"), std::string::npos) << what;
+    EXPECT_NE(what.find("not a known image format"), std::string::npos) << what;
+    EXPECT_EQ(what.find("is not a color encoding"), std::string::npos) << what;
+  }
+}
+
+// Converting from a mono/color encoding to a generic OpenCV type needs the same number of
+// channels. The error message must not call a mono encoding a "color" encoding.
+TEST(CvBridgeTest, knownToGenericConversionErrorMessage)
+{
+  sensor_msgs::msg::Image imgmsg;
+  imgmsg.height = 4;
+  imgmsg.width = 4;
+  imgmsg.is_bigendian = false;
+  imgmsg.encoding = sensor_msgs::image_encodings::MONO8;
+  imgmsg.step = imgmsg.width;
+  imgmsg.data.resize(imgmsg.height * imgmsg.step);
+
+  try {
+    cv_bridge::toCvCopy(imgmsg, sensor_msgs::image_encodings::TYPE_16UC3);
+    FAIL() << "Expected cv_bridge::Exception";
+  } catch (const cv_bridge::Exception & e) {
+    const std::string what = e.what();
+    EXPECT_NE(what.find("Cannot convert from [mono8] to [16UC3]"), std::string::npos) << what;
+    EXPECT_NE(what.find("[16UC3] is not a known image format"), std::string::npos) << what;
+    EXPECT_EQ(what.find("is a color encoding"), std::string::npos) << what;
+  }
+
+  // The same number of channels is fine
+  EXPECT_NO_THROW(cv_bridge::toCvCopy(imgmsg, sensor_msgs::image_encodings::TYPE_8UC1));
 }
 
 TEST(CvBridgeTest, semiPlanarYUV420)

@@ -20,7 +20,7 @@
  *      used to endorse or promote products derived from this software without
  *      specific prior written permission.
  *
- *  THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY EXPRESS OR
+ *  THIS SOFTWARE IS PROVIDED BY THE AUTHOR "AS IS" AND ANY EXPRESS OR
  *  IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
  *  WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
  *  DISCLAIMED. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY DIRECT,
@@ -36,9 +36,8 @@
 #ifndef CV_BRIDGE__RGB_COLORS_HPP_
 #define CV_BRIDGE__RGB_COLORS_HPP_
 
-#include <opencv2/opencv.hpp>
 #include <cv_bridge/cv_bridge_export.h>
-
+#include <opencv2/opencv.hpp>
 
 namespace cv_bridge
 {

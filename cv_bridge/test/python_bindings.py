@@ -168,4 +168,3 @@ def test_cvtColorForDisplay_arguments():
 
     with pytest.raises(TypeError):
         cv_bridge.cvtColorForDisplay(depth, '32FC1')
-

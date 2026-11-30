@@ -18,6 +18,9 @@
 #include <bit>
 #include <cstddef>
 #include <memory>
+#include <optional>
+#include <stdexcept>
+#include <string>
 #include <variant>
 
 #include "opencv2/core/mat.hpp"
@@ -25,9 +28,7 @@
 #include "rclcpp/type_adapter.hpp"
 #include "sensor_msgs/msg/image.hpp"
 
-#include "cv_bridge/visibility_control.h"
-
-#include <optional>
+#include "cv_bridge/visibility_control.hpp"
 
 namespace cv_bridge
 {
@@ -69,6 +70,7 @@ class ROSCvMatContainer
   static constexpr bool is_bigendian_system = std::endian::native == std::endian::big;
 
 public:
+  /// Storage of the sensor_msgs::msg::Image that the cv::Mat may reference.
   using SensorMsgsImageStorageType = std::variant<
     std::nullptr_t,
     std::unique_ptr<sensor_msgs::msg::Image>,
@@ -78,6 +80,7 @@ public:
   CV_BRIDGE_PUBLIC
   ROSCvMatContainer() = default;
 
+  /// Copy constructor, which makes a deep copy of the cv::Mat.
   CV_BRIDGE_PUBLIC
   explicit ROSCvMatContainer(const ROSCvMatContainer & other)
   : header_(other.header_), frame_(other.frame_.clone()), is_bigendian_(other.is_bigendian_)
@@ -90,6 +93,7 @@ public:
     }
   }
 
+  /// Copy assignment, which makes a deep copy of the cv::Mat.
   CV_BRIDGE_PUBLIC
   ROSCvMatContainer & operator=(const ROSCvMatContainer & other)
   {
@@ -211,12 +215,24 @@ private:
 }  // namespace cv_bridge
 
 static void fill_sensor_msgs_image_from_cvmat(
-  const cv::Mat& cv_mat,
-  sensor_msgs::msg::Image& image,
-  const std_msgs::msg::Header& header,
-  const std::optional<std::string>& encoding_override = std::nullopt)
+  const cv::Mat & cv_mat,
+  sensor_msgs::msg::Image & image,
+  const std_msgs::msg::Header & header,
+  const std::optional<std::string> & encoding_override = std::nullopt)
 {
-  image.height = cv_mat.rows;
+  const bool yuv420_semi_planar = encoding_override.has_value() &&
+    (encoding_override.value() == "nv12" || encoding_override.value() == "nv21");
+  if (yuv420_semi_planar) {
+    // The cv::Mat holds the Y plane followed by the half height interleaved UV plane
+    if (cv_mat.type() != CV_8UC1 || (cv_mat.rows % 3) != 0 || (cv_mat.cols % 2) != 0) {
+      throw std::runtime_error(
+              "a " + encoding_override.value() + " image needs a CV_8UC1 cv::Mat with an even "
+              "number of columns and a number of rows multiple of 3");
+    }
+    image.height = cv_mat.rows / 3 * 2;
+  } else {
+    image.height = cv_mat.rows;
+  }
   image.width = cv_mat.cols;
 
   if (encoding_override.has_value() && !encoding_override.value().empty()) {
@@ -247,24 +263,32 @@ static void fill_sensor_msgs_image_from_cvmat(
   image.header = header;
 }
 
+/// Type adapter to publish and subscribe to cv_bridge::ROSCvMatContainer as
+/// sensor_msgs::msg::Image.
 template<>
 struct rclcpp::TypeAdapter<cv_bridge::ROSCvMatContainer, sensor_msgs::msg::Image>
 {
+  /// Marks this adapter as specialized
   using is_specialized = std::true_type;
+  /// The type used in the code
   using custom_type = cv_bridge::ROSCvMatContainer;
+  /// The message sent over the topic
   using ros_message_type = sensor_msgs::msg::Image;
 
+  /// Copy the image and the header of the container into a message.
+
   static void convert_to_ros_message(
-    const custom_type& source,
-    ros_message_type& destination)
+    const custom_type & source,
+    ros_message_type & destination)
   {
     fill_sensor_msgs_image_from_cvmat(
       source.cv_mat(), destination, source.header(), source.encoding_override());
   }
 
+  /// Copy the message into the container, and reference it from its cv::Mat.
   static void convert_to_custom(
-    const ros_message_type& source,
-    custom_type& destination)
+    const ros_message_type & source,
+    custom_type & destination)
   {
     destination = cv_bridge::ROSCvMatContainer(source);
   }

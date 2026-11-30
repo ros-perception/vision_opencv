@@ -69,7 +69,7 @@ void StereoCameraModel::updateQ()
          [ Fx    0  Cx' FxTx ]
     P' = [ 0     Fy Cy   0    ]
          [ 0     0  1    0    ]
-    where primed parameters are from the left projection matrix, unprimed from the right.
+    where unprimed parameters are from the left projection matrix, primed from the right.
 
     [u   v 1]^T = P  * [x y z 1]^T
     [u-d v 1]^T = P' * [x y z 1]^T
@@ -132,6 +132,16 @@ void StereoCameraModel::projectDisparityTo3d(
   cv::Point3d XYZ( (Q_(0, 0) * u) + Q_(0, 3), (Q_(1, 1) * v) + Q_(1, 3), Q_(2, 3));
   double W = Q_(3, 2) * disparity + Q_(3, 3);
   xyz = XYZ * (1.0 / W);
+}
+
+void StereoCameraModel::project3dToDisparity(
+  const cv::Point3d & xyz, cv::Point2d & left_uv_rect,
+  float & disparity) const
+{
+  assert(initialized());
+
+  left_uv_rect = left_.project3dToPixel(xyz);
+  disparity = static_cast<float>(getDisparity(xyz.z));
 }
 
 // MISSING_Z is defined as 10000 in

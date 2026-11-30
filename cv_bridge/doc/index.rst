@@ -270,7 +270,7 @@ See the :doc:`Tutorials/Using-Type-Adaptation-Cpp` tutorial.
 6. Building without Python
 --------------------------
 
-The Python module needs Boost.Python.
+The Python module is built with `nanobind <https://github.com/wjakob/nanobind>`_.
 To build only the C++ library, set the ``CV_BRIDGE_DISABLE_PYTHON`` CMake option:
 
 .. code-block:: console

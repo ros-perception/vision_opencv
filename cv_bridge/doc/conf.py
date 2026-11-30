@@ -87,7 +87,7 @@ pygments_style = 'sphinx'
 
 # Mock the dependencies of the Python module, including its compiled extension,
 # so the documentation can be built without building the package.
-autodoc_mock_imports = ['cv2', 'cv_bridge.boost', 'numpy', 'sensor_msgs']
+autodoc_mock_imports = ['cv2', 'cv_bridge._cv_bridge', 'numpy', 'sensor_msgs']
 
 autodoc_default_options = {
     'members': True,

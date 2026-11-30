@@ -497,7 +497,6 @@ class TestDirected(unittest.TestCase):
         binned_ty = stereo(2, ty=-30.0).get_right_camera().project_3d_to_pixel(point)
         assert_almost_equal(binned_ty, (full_ty[0] / 2, full_ty[1] / 2), 6)
 
-<<<<<<< HEAD
     def test_deprecation(self):
         pinholeCam = self.cam.get_left_camera()
         with self.assertWarns(DeprecationWarning):
@@ -536,7 +535,7 @@ class TestDirected(unittest.TestCase):
             self.assertEqual(self.cam.right, self.cam.get_right_camera())
         with self.assertWarns(DeprecationWarning):
             assert_almost_equal(self.cam.Q, self.cam._q)
-=======
+
     def test_stereo_fx_different_from_fy(self):
         # Q must scale the Y row by fx / fy, otherwise Y comes back scaled by fy / fx.
         # Binning differently in x and y is the usual way to get fx != fy.
@@ -562,13 +561,12 @@ class TestDirected(unittest.TestCase):
         for cam, fx, fy, cy in cases:
             left = cam.get_left_camera()
             assert_almost_equal((left.fx(), left.fy(), left.cy()), (fx, fy, cy), 9)
-            q = cam.reprojection_matrix()
+            q = cam._q
             assert_almost_equal(q[1, 1], fx / fy, 9)
             assert_almost_equal(q[1, 3], -cy * fx / fy, 9)
             for point in ((0.3, -0.2, 3.0), (-1.0, 0.7, 0.8), (0.0, 0.5, 10.0)):
                 ((lu, lv), (ru, rv)) = cam.project_3d_to_pixel(point)
                 assert_almost_equal(cam.project_pixel_to_3d((lu, lv), lu - ru), point, 6)
->>>>>>> bda98da (Fix Y in the Python stereo Q when fx != fy (#641))
 
     def _offset_stereo(self, binning=1):
         # Rectifying without CALIB_ZERO_DISPARITY can leave cx different in

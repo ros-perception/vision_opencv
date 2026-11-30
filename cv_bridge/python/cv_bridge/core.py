@@ -293,8 +293,12 @@ class CvBridge(object):
             img_msg.encoding = cv_type
         else:
             img_msg.encoding = encoding
-            # Verify that the supplied encoding is compatible with the type of the OpenCV image
-            if self.cvtype_to_name[self.encoding_to_cvtype2(encoding)] != cv_type:
+            # Verify that the supplied encoding is compatible with the type of the OpenCV image.
+            # The type code is decoded by the compiled cv_bridge module that produced it, so the
+            # check also works when the Python cv2 module comes from another OpenCV version,
+            # whose type codes differ (for example OpenCV 5 from pip next to OpenCV 4).
+            depth, n_channels = self.encoding_to_dtype_with_channels(encoding)
+            if self.dtype_with_channels_to_cvtype2(np.dtype(depth), n_channels) != cv_type:
                 raise CvBridgeError('encoding specified as %s, but image has incompatible type %s'
                                     % (encoding, cv_type))
         if cvim.dtype.byteorder == '>':

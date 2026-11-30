@@ -162,6 +162,23 @@ class TestConversions(unittest.TestCase):
         # Only the padding of the last row is missing.
         self.assertEqual(br.imgmsg_to_cv2(image(step=16, size=28)).shape, (2, 4, 3))
 
+    def test_cv2_type_codes_from_other_opencv(self):
+        # The Python cv2 module may come from another OpenCV version than the one cv_bridge
+        # was built against (e.g. opencv-python 5 next to the system OpenCV 4), so its type
+        # codes do not match the ones returned by getCvType(). Encoding must still work.
+        br = CvBridge()
+        br.cvtype_to_name = {(k << 2) | 0x7f: v for k, v in br.cvtype_to_name.items()}
+        img = np.zeros((2, 4, 3), dtype=np.uint8)
+        for encoding in ['rgb8', 'bgr8', '8UC3']:
+            msg = br.cv2_to_imgmsg(img, encoding)
+            self.assertEqual(msg.encoding, encoding)
+            np.testing.assert_array_equal(br.imgmsg_to_cv2(msg), img, err_msg=encoding)
+        self.assertEqual(br.cv2_to_imgmsg(np.zeros((2, 4), np.uint16), 'mono16').encoding,
+                         'mono16')
+        # An encoding that does not match the image is still rejected
+        self.assertRaises(CvBridgeError, br.cv2_to_imgmsg, img, 'mono8')
+        self.assertRaises(CvBridgeError, br.cv2_to_imgmsg, img, '16UC3')
+
 
 if __name__ == '__main__':
 
@@ -173,4 +190,5 @@ if __name__ == '__main__':
     suite.addTest(TestConversions('test_endianness'))
     suite.addTest(TestConversions('test_row_padding'))
     suite.addTest(TestConversions('test_malformed_image'))
+    suite.addTest(TestConversions('test_cv2_type_codes_from_other_opencv'))
     unittest.TextTestRunner(verbosity=2).run(suite)

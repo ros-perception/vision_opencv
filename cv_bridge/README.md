@@ -74,7 +74,7 @@ rosdep install --from-paths src --ignore-src -y
 colcon build --packages-up-to cv_bridge
 ```
 
-The Python module needs Boost.Python. To build only the C++ library, add `--cmake-args -DCV_BRIDGE_DISABLE_PYTHON=ON`.
+The Python module is built with [nanobind](https://github.com/wjakob/nanobind). To build only the C++ library, add `--cmake-args -DCV_BRIDGE_DISABLE_PYTHON=ON`.
 
 ## Documentation
 

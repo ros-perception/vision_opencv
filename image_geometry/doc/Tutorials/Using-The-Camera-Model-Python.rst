@@ -60,7 +60,9 @@ Create a new file ``image_geometry_tutorial_py/camera_model_example.py`` inside 
       # Project the pixel back to a ray: a unit vector in the direction of the point
       ray = model.project_pixel_to_3d_ray((u, v))
       print('Ray through the pixel:', [round(float(c), 4) for c in ray])
-      print('Ray scaled to z = 1:', [round(float(c / ray[2]), 4) for c in ray])
+      # The point of the ray at z = 1, as projectPixelTo3dRay() returns in C++
+      ray_z1 = model.project_pixel_to_3d_ray((u, v), normalize=False)
+      print('Ray scaled to z = 1:', [round(float(c), 4) for c in ray_z1])
 
       # Remove the lens distortion from a pixel of the raw image
       raw = (600.0, 450.0)
@@ -120,10 +122,12 @@ The point is in the optical frame of the camera, in meters: 0.2 m to the right, 
 .. code-block:: python
 
       ray = model.project_pixel_to_3d_ray((u, v))
+      ray_z1 = model.project_pixel_to_3d_ray((u, v), normalize=False)
 
 ``project_pixel_to_3d_ray()`` does the opposite: it returns the direction of the ray that passes through the pixel, as a unit vector.
 A pixel does not determine the depth of a point, only its direction: every point of the ray projects to the same pixel.
-Scaling the ray to ``z = 1`` gives back the original point, which was at a depth of 1 m.
+With ``normalize=False`` it returns the point of the ray at ``z = 1`` instead, like ``projectPixelTo3dRay()`` in C++.
+Here that is the original point, which was at a depth of 1 m.
 
 .. code-block:: python
 

@@ -121,8 +121,8 @@ In C++, rectifying with any other model throws ``image_geometry::Exception``.
 
 .. note::
 
-   ``projectPixelTo3dRay()`` returns a ray scaled to ``z = 1`` in C++, but ``project_pixel_to_3d_ray()`` returns a unit vector in Python.
-   Both point in the same direction.
+   ``projectPixelTo3dRay()`` returns a ray scaled to ``z = 1`` in C++, but ``project_pixel_to_3d_ray()`` returns a unit vector in Python by default.
+   Both point in the same direction, and ``project_pixel_to_3d_ray(uv, normalize=False)`` returns the ray scaled to ``z = 1`` as in C++.
 
 For a stereo camera, ``StereoCameraModel`` also provides:
 

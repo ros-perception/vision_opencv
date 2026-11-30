@@ -40,6 +40,7 @@ model.from_camera_info(camera_info_msg)
 
 u, v = model.project_3d_to_pixel((0.2, -0.1, 1.0))
 ray = model.project_pixel_to_3d_ray((u, v))  # a unit vector
+ray_z1 = model.project_pixel_to_3d_ray((u, v), normalize=False)  # scaled to z = 1, as in C++
 u_rect, v_rect = model.rectify_point((600.0, 450.0))
 ```
 

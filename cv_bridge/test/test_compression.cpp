@@ -107,6 +107,28 @@ TEST(CvBridgeTest, compression16bit)
   }
 }
 
+// JPEG 2000 also stores 16 bits, so it announces the type too. The Python cv_bridge does the same.
+TEST(CvBridgeTest, compression16bitJp2)
+{
+  std_msgs::msg::Header header;
+  // A smooth 16 bit gradient, like a depth image. OpenJPEG cannot encode very small images
+  // with its default settings.
+  cv::Mat_<uint16_t> in(64, 64);
+  for (int y = 0; y < in.rows; ++y) {
+    for (int x = 0; x < in.cols; ++x) {
+      in(y, x) = static_cast<uint16_t>(1000 + 400 * (x + y));
+    }
+  }
+
+  const sensor_msgs::msg::CompressedImage::SharedPtr msg =
+    cv_bridge::CvImage(header, "mono16", in).toCompressedImageMsg(cv_bridge::JP2);
+  EXPECT_EQ(msg->format, "16UC1; jp2 compressed");
+  const cv_bridge::CvImageConstPtr out = cv_bridge::toCvCopy(msg, "");
+  EXPECT_EQ(out->image.type(), CV_16UC1);
+  // OpenCV writes JPEG 2000 lossy by default, but the values keep their 16 bit range
+  EXPECT_LE(cv::norm(out->image, in, cv::NORM_INF), 100);
+}
+
 // Formats that store 8 bits get the 16 bit image scaled down, not saturated at 255.
 TEST(CvBridgeTest, compression16bitTo8bitFormat)
 {

@@ -185,7 +185,9 @@ NB_MODULE(_cv_bridge, m)
   m.def(
     "cvtColor2", &cvtColor2,
     nb::arg("source"), nb::arg("encoding_in"), nb::arg("encoding_out"),
-    "Convert an image from one encoding to another.");
+    "Convert an image from one encoding to another.\n\n"
+    "The GIL is released during the conversion: do not modify the source array from another\n"
+    "thread until the function returns.");
 
   m.def("CV_MAT_CNWrap", [](int type) {return CV_MAT_CN(type);}, nb::arg("type"));
   m.def("CV_MAT_DEPTHWrap", [](int type) {return CV_MAT_DEPTH(type);}, nb::arg("type"));
@@ -201,9 +203,11 @@ NB_MODULE(_cv_bridge, m)
     "Args:\n"
     "  - source (numpy.ndarray): input image\n"
     "  - encoding_in (str): input image encoding\n"
-    "  - encoding_out (str): encoding to which the image conveted\n"
+    "  - encoding_out (str): encoding to which the image is converted\n"
     "  - do_dynamic_scaling (bool): flag to do dynamic scaling with min/max value\n"
     "  - min_image_value (float): minimum pixel value for dynamic scaling\n"
     "  - max_image_value (float): maximum pixel value for dynamic scaling\n"
-    "  - colormap (int): colormap to use when converting to color image\n");
+    "  - colormap (int): colormap to use when converting to color image\n\n"
+    "The GIL is released during the conversion: do not modify the source array from another\n"
+    "thread until the function returns.\n");
 }

@@ -154,6 +154,45 @@ class TestDirected(unittest.TestCase):
         actual = self.cam.get_left_camera().rectify_point(uv_raw)
         assert_almost_equal(expected, actual, 3)
 
+    def _equidistant_camera_info(self):
+        msg = sensor_msgs.msg.CameraInfo()
+        msg.width = self.width
+        msg.height = self.height
+        msg.distortion_model = 'equidistant'
+        msg.d = [0.1, -0.05, 0.01, -0.002]
+        msg.k = [400.0, 0.0, 320.0, 0.0, 400.0, 240.0, 0.0, 0.0, 1.0]
+        msg.r = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+        msg.p = [400.0, 0.0, 320.0, 0.0, 0.0, 400.0, 240.0, 0.0, 0.0, 0.0, 1.0, 0.0]
+        return msg
+
+    def test_rectify_point_equidistant(self):
+        # Fisheye cameras use the equidistant model, not plumb bob
+        cam = PinholeCameraModel()
+        cam.from_camera_info(self._equidistant_camera_info())
+        k = cam.intrinsic_matrix()
+        d = np.array([0.1, -0.05, 0.01, -0.002])
+        for uv_raw, expected in (((600.0, 50.0), [666.589365, 4.814359]),
+                                 ((500.0, 400.0), [518.121792, 416.108259])):
+            actual = cam.rectify_point(uv_raw)
+            assert_almost_equal(expected, actual, 3)
+            opencv = cv2.fisheye.undistortPoints(
+                np.array([[uv_raw]]), k, d, R=np.eye(3), P=k)[0, 0]
+            assert_almost_equal(opencv, actual, 6)
+
+    def test_rectify_image_equidistant(self):
+        cam = PinholeCameraModel()
+        cam.from_camera_info(self._equidistant_camera_info())
+        k = cam.intrinsic_matrix()
+        d = np.array([0.1, -0.05, 0.01, -0.002])
+        rng = np.random.default_rng(0)
+        raw = rng.integers(0, 256, (self.height, self.width), dtype=np.uint8)
+        rectified = np.zeros_like(raw)
+        cam.rectify_image(raw, rectified)
+        mapx, mapy = cv2.fisheye.initUndistortRectifyMap(
+            k, d, np.eye(3), k, (self.width, self.height), cv2.CV_32FC1)
+        expected = cv2.remap(raw, mapx, mapy, cv2.INTER_CUBIC)
+        np.testing.assert_array_equal(rectified, expected)
+
     def test_project_3d_to_pixel(self):
         point = (1.0, 2.0, 3.0)
         expected = [384.069, 420.319]
@@ -626,4 +665,6 @@ if __name__ == '__main__':
     suite.addTest(TestDirected('test_stereo_principal_point_offset_binning'))
     suite.addTest(TestDirected('test_stereo_principal_point_offset_opencv'))
     suite.addTest(TestDirected('test_deprecation'))
+    suite.addTest(TestDirected('test_rectify_point_equidistant'))
+    suite.addTest(TestDirected('test_rectify_image_equidistant'))
     unittest.TextTestRunner(verbosity=3).run(suite)

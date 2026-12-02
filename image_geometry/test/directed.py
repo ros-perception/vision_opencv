@@ -193,6 +193,23 @@ class TestDirected(unittest.TestCase):
         expected = cv2.remap(raw, mapx, mapy, cv2.INTER_CUBIC)
         np.testing.assert_array_equal(rectified, expected)
 
+    def test_equidistant_distortion_length(self):
+        # Trailing zeros after k4 are accepted, a non-zero fifth coefficient is not
+        msg = self._equidistant_camera_info()
+        cam = PinholeCameraModel()
+        cam.from_camera_info(msg)
+        expected = cam.rectify_point((600.0, 50.0))
+        msg.d = [0.1, -0.05, 0.01, -0.002, 0.0]
+        cam.from_camera_info(msg)
+        assert_almost_equal(expected, cam.rectify_point((600.0, 50.0)), 6)
+        msg.d = [0.1, -0.05, 0.01, -0.002, 0.001]
+        cam.from_camera_info(msg)
+        with self.assertRaises(ValueError):
+            cam.rectify_point((600.0, 50.0))
+        raw = np.zeros((self.height, self.width), dtype=np.uint8)
+        with self.assertRaises(ValueError):
+            cam.rectify_image(raw, np.zeros_like(raw))
+
     def test_project_3d_to_pixel(self):
         point = (1.0, 2.0, 3.0)
         expected = [384.069, 420.319]
@@ -667,4 +684,5 @@ if __name__ == '__main__':
     suite.addTest(TestDirected('test_deprecation'))
     suite.addTest(TestDirected('test_rectify_point_equidistant'))
     suite.addTest(TestDirected('test_rectify_image_equidistant'))
+    suite.addTest(TestDirected('test_equidistant_distortion_length'))
     unittest.TextTestRunner(verbosity=3).run(suite)

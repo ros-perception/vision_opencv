@@ -33,9 +33,32 @@
 # POSSIBILITY OF SUCH DAMAGE.
 ####################################################################
 
+import re
 import sys
 
 import sensor_msgs.msg
+
+# OpenCV depth codes, which are the same in OpenCV 4 and 5.
+_CV_DEPTH_TO_NUMPY = {0: 'uint8', 1: 'int8', 2: 'uint16', 3: 'int16', 4: 'int32', 5: 'float32',
+                      6: 'float64'}
+_CV_DEPTH_NAMES = {'8U': 'uint8', '8S': 'int8', '16U': 'uint16', '16S': 'int16',
+                   '32S': 'int32', '32F': 'float32', '64F': 'float64'}
+
+# (numpy dtype, number of channels) of the named encodings known to cv_bridge::getCvType().
+# Decoding them here means converting a message does not have to load the compiled module
+# (and with it the OpenCV libraries) when no color conversion is requested.
+_NAMED_ENCODINGS = {
+    'bgr8': ('uint8', 3), 'rgb8': ('uint8', 3), 'bgra8': ('uint8', 4), 'rgba8': ('uint8', 4),
+    'mono8': ('uint8', 1), 'bgr16': ('uint16', 3), 'rgb16': ('uint16', 3),
+    'bgra16': ('uint16', 4), 'rgba16': ('uint16', 4), 'mono16': ('uint16', 1),
+    'yuv422': ('uint8', 2), 'yuv422_yuy2': ('uint8', 2), 'nv12': ('uint8', 1),
+    'nv21': ('uint8', 1),
+}
+for _pattern in ('rggb', 'bggr', 'gbrg', 'grbg'):
+    _NAMED_ENCODINGS['bayer_%s8' % _pattern] = ('uint8', 1)
+    _NAMED_ENCODINGS['bayer_%s16' % _pattern] = ('uint16', 1)
+
+_GENERIC_ENCODING = re.compile(r'(8U|8S|16U|16S|32S|32F|64F)(?:C([0-9]+))?')
 
 
 class CvBridgeError(TypeError):
@@ -76,22 +99,30 @@ class CvBridge(object):
     _yuv420_semi_planar_encodings = ('nv12', 'nv21')
 
     def __init__(self):
-        import cv2
-        self.cvtype_to_name = {}
-        self.cvdepth_to_numpy_depth = {cv2.CV_8U: 'uint8', cv2.CV_8S: 'int8',
-                                       cv2.CV_16U: 'uint16', cv2.CV_16S: 'int16',
-                                       cv2.CV_32S: 'int32', cv2.CV_32F: 'float32',
-                                       cv2.CV_64F: 'float64'}
-
-        for t in ['8U', '8S', '16U', '16S', '32S', '32F', '64F']:
-            for c in [1, 2, 3, 4]:
-                nm = '%sC%d' % (t, c)
-                self.cvtype_to_name[getattr(cv2, 'CV_%s' % nm)] = nm
+        # cv2 is only imported when it is needed, see cvtype_to_name
+        self._cvtype_to_name = None
+        self.cvdepth_to_numpy_depth = dict(_CV_DEPTH_TO_NUMPY)
 
         self.numpy_type_to_cvtype = {'uint8': '8U', 'int8': '8S', 'uint16': '16U',
                                      'int16': '16S', 'int32': '32S', 'float32': '32F',
                                      'float64': '64F'}
         self.numpy_type_to_cvtype.update({v: k for k, v in self.numpy_type_to_cvtype.items()})
+
+    @property
+    def cvtype_to_name(self):
+        """Map the type codes of the Python cv2 module to names like ``8UC3``."""
+        if self._cvtype_to_name is None:
+            import cv2
+            self._cvtype_to_name = {}
+            for t in ['8U', '8S', '16U', '16S', '32S', '32F', '64F']:
+                for c in [1, 2, 3, 4]:
+                    nm = '%sC%d' % (t, c)
+                    self._cvtype_to_name[getattr(cv2, 'CV_%s' % nm)] = nm
+        return self._cvtype_to_name
+
+    @cvtype_to_name.setter
+    def cvtype_to_name(self, value):
+        self._cvtype_to_name = value
 
     def dtype_with_channels_to_cvtype2(self, dtype, n_channels):
         return '%sC%d' % (self.numpy_type_to_cvtype[dtype.name], n_channels)
@@ -109,6 +140,14 @@ class CvBridge(object):
             raise CvBridgeError(e)
 
     def encoding_to_dtype_with_channels(self, encoding):
+        if encoding in _NAMED_ENCODINGS:
+            return _NAMED_ENCODINGS[encoding]
+        m = _GENERIC_ENCODING.fullmatch(encoding)
+        if m:
+            n_channels = int(m.group(2)) if m.group(2) is not None else 1
+            if 1 <= n_channels <= 4:
+                return _CV_DEPTH_NAMES[m.group(1)], n_channels
+        # Anything else is left to the compiled module, which also reports the errors
         return self.cvtype2_to_dtype_with_channels(self.encoding_to_cvtype2(encoding))
 
     def compressed_imgmsg_to_cv2(self, cmprs_img_msg, desired_encoding='passthrough'):

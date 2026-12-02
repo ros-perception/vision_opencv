@@ -775,7 +775,7 @@ CvImageConstPtr cvtColorForDisplay(
       CvImagePtr result(new CvImage());
       result->header = source->header;
       result->encoding = encoding;
-      if (enc::bitDepth(encoding) == 1) {
+      if (enc::numChannels(encoding) == 1) {
         result->image = cv::Mat(source->image.size(), CV_8UC1);
         result->image.setTo(255. / 2.);
       } else {

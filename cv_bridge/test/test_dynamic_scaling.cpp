@@ -89,5 +89,11 @@ TEST(TestDynamicScaling, floatImagesScaledByDefault)
     std_msgs::msg::Header(), sensor_msgs::image_encodings::TYPE_32FC1,
     cv::Mat(2, 2, CV_32FC1, cv::Scalar(3.0)));
   out = cv_bridge::cvtColorForDisplay(flat, "mono8");
+  EXPECT_EQ(out->encoding, "mono8");
+  ASSERT_EQ(out->image.type(), CV_8UC1);
   EXPECT_EQ(out->image.at<uint8_t>(0), 128);
+  out = cv_bridge::cvtColorForDisplay(flat, "bgr8");
+  EXPECT_EQ(out->encoding, "bgr8");
+  ASSERT_EQ(out->image.type(), CV_8UC3);
+  EXPECT_EQ(out->image.at<cv::Vec3b>(0), cv::Vec3b(128, 128, 128));
 }

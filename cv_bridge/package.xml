@@ -2,14 +2,13 @@
   <name>cv_bridge</name>
   <version>4.1.0</version>
   <description>
-    This contains CvBridge, which converts between ROS2
-    Image messages and OpenCV images.
+    This contains CvBridge, which converts between ROS 2 Image messages and OpenCV images.
   </description>
   <maintainer email="kenjibrameld@gmail.com">Kenji Brameld</maintainer>
   <license>Apache License 2.0</license>
   <license>BSD</license>
-  <url type="website">http://www.ros.org/wiki/cv_bridge</url>
-  <url type="repository">https://github.com/ros-perception/vision_opencv/tree/ros2</url>
+  <url type="website">https://docs.ros.org/en/rolling/p/cv_bridge/</url>
+  <url type="repository">https://github.com/ros-perception/vision_opencv</url>
   <url type="bugtracker">https://github.com/ros-perception/vision_opencv/issues</url>
 
   <author>Patrick Mihelich</author>
@@ -21,16 +20,14 @@
   <buildtool_depend>ament_cmake_ros_core</buildtool_depend>
   <buildtool_export_depend>ament_cmake_ros_core</buildtool_export_depend>
 
-  <build_depend>libboost-dev</build_depend>
-  <build_depend>libboost-python-dev</build_depend>
   <build_depend>libopencv-dev</build_depend>
+  <build_depend>nanobind-dev</build_depend>
 
   <depend>python3-numpy</depend>
   <depend>rclcpp</depend>
   <depend>sensor_msgs</depend>
 
   <exec_depend>ament_index_python</exec_depend>
-  <exec_depend>libboost-python</exec_depend>
   <exec_depend>libopencv-core</exec_depend>
   <exec_depend>libopencv-imgcodecs</exec_depend>
   <exec_depend>libopencv-imgproc</exec_depend>
@@ -43,6 +40,7 @@
 
   <export>
     <build_type>ament_cmake</build_type>
+    <rosdoc2>rosdoc2.yaml</rosdoc2>
   </export>
 
 </package>

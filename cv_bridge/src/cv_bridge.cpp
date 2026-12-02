@@ -46,7 +46,6 @@
 #include <utility>
 #include <vector>
 
-#include <boost/endian/conversion.hpp>
 #include <cv_bridge/rgb_colors.hpp>
 #include <opencv2/imgcodecs.hpp>
 #include <opencv2/imgproc/imgproc.hpp>
@@ -643,8 +642,14 @@ void CvImage::toCompressedImageMsg(
     image = image8;
   }
 
-  std::string format = getFormat(dst_format);
-  ros_image.format = format;
+  const std::string format = getFormat(dst_format);
+  // A reader cannot tell the depth from the bare format and assumes 8 bits, so 16 bit images
+  // are announced as '<type>; <format> compressed', the form the Python cv_bridge uses.
+  if (image.depth() == CV_16U) {
+    ros_image.format = "16UC" + std::to_string(image.channels()) + "; " + format + " compressed";
+  } else {
+    ros_image.format = format;
+  }
   cv::imencode("." + format, image, ros_image.data);
 }
 

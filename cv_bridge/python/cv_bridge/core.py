@@ -68,7 +68,8 @@ class CvBridge(object):
     """
 
     # Compressed formats that store 16 bit images without reducing them to 8 bits.
-    _16bit_formats = ('png', 'tiff', 'tif', 'pgm', 'ppm', 'pnm')
+    # The same list as keeps16Bits() in C++, plus pnm, which C++ has no Format for.
+    _16bit_formats = ('jp2', 'png', 'tiff', 'tif', 'pgm', 'ppm', 'pnm')
 
     # Semi-planar YUV 4:2:0 encodings: a full resolution Y plane followed by a half height
     # interleaved UV plane, stored in a single channel array of height * 3 / 2 rows.
@@ -96,11 +97,11 @@ class CvBridge(object):
         return '%sC%d' % (self.numpy_type_to_cvtype[dtype.name], n_channels)
 
     def cvtype2_to_dtype_with_channels(self, cvtype):
-        from cv_bridge.boost.cv_bridge_boost import CV_MAT_CNWrap, CV_MAT_DEPTHWrap
+        from cv_bridge._cv_bridge import CV_MAT_CNWrap, CV_MAT_DEPTHWrap
         return self.cvdepth_to_numpy_depth[CV_MAT_DEPTHWrap(cvtype)], CV_MAT_CNWrap(cvtype)
 
     def encoding_to_cvtype2(self, encoding):
-        from cv_bridge.boost.cv_bridge_boost import getCvType
+        from cv_bridge._cv_bridge import getCvType
 
         try:
             return getCvType(encoding)
@@ -142,7 +143,7 @@ class CvBridge(object):
         if desired_encoding == 'passthrough':
             return im
 
-        from cv_bridge.boost.cv_bridge_boost import cvtColor2
+        from cv_bridge._cv_bridge import cvtColor2
 
         try:
             res = cvtColor2(im, 'bgr8', desired_encoding)
@@ -218,7 +219,7 @@ class CvBridge(object):
         if desired_encoding == 'passthrough':
             return im
 
-        from cv_bridge.boost.cv_bridge_boost import cvtColor2
+        from cv_bridge._cv_bridge import cvtColor2
 
         try:
             res = cvtColor2(im, img_msg.encoding, desired_encoding)
@@ -232,11 +233,9 @@ class CvBridge(object):
         Convert an OpenCV :cpp:type:`cv::Mat` type to a ROS sensor_msgs::CompressedImage message.
 
         :param cvim:      An OpenCV :cpp:type:`cv::Mat`
-        :param dst_format:  The format of the image data, one of the following strings:
+        :param dst_format:  The format of the image data, one of the file extensions
+           supported by the OpenCV ``imencode`` function:
 
-        http://docs.opencv.org/2.4/modules/highgui/doc/reading_and_writing_images_and_video.html
-        http://docs.opencv.org/2.4/modules/highgui/doc/reading_and_writing_images_and_video.html#Mat
-        * imread(const string& filename, int flags)
            * bmp, dib
            * jpeg, jpg, jpe
            * jp2
@@ -248,8 +247,7 @@ class CvBridge(object):
         :rtype:           A sensor_msgs.msg.CompressedImage message
         :raises CvBridgeError: when the ``cvim`` has a type that is incompatible with ``format``
 
-
-        This function returns a sensor_msgs::Image message on success,
+        This function returns a sensor_msgs::CompressedImage message on success,
         or raises :exc:`cv_bridge.CvBridgeError` on failure.
         """
         import cv2
@@ -259,15 +257,15 @@ class CvBridge(object):
         cmprs_img_msg = sensor_msgs.msg.CompressedImage()
         cmprs_img_msg.format = dst_format
         # A reader cannot tell the depth from the bare format and assumes 8 bits, so 16 bit
-        # images are announced as '<type>; <format> compressed', the form used by
-        # compressed_image_transport. Only for formats that keep the 16 bits.
+        # images are announced as '<type>; <format> compressed', the form the C++ cv_bridge
+        # uses. Only for formats that keep the 16 bits.
         if cvim.dtype == np.uint16 and dst_format.lower() in self._16bit_formats:
             n_channels = 1 if cvim.ndim < 3 else cvim.shape[2]
             cv_type = self.dtype_with_channels_to_cvtype2(cvim.dtype, n_channels)
             cmprs_img_msg.format = '%s; %s compressed' % (cv_type, dst_format)
         ext_format = '.' + dst_format
         try:
-            cmprs_img_msg.data.frombytes(np.array(cv2.imencode(ext_format, cvim)[1]).tobytes())
+            cmprs_img_msg.data.frombytes(cv2.imencode(ext_format, cvim)[1].reshape(-1))
         except RuntimeError as e:
             raise CvBridgeError(e)
 
@@ -316,13 +314,19 @@ class CvBridge(object):
             img_msg.encoding = cv_type
         else:
             img_msg.encoding = encoding
-            # Verify that the supplied encoding is compatible with the type of the OpenCV image
-            if self.cvtype_to_name[self.encoding_to_cvtype2(encoding)] != cv_type:
+            # Verify that the supplied encoding is compatible with the type of the OpenCV image.
+            # The type code is decoded by the compiled cv_bridge module that produced it, so the
+            # check also works when the Python cv2 module comes from another OpenCV version,
+            # whose type codes differ (for example OpenCV 5 from pip next to OpenCV 4).
+            depth, n_channels = self.encoding_to_dtype_with_channels(encoding)
+            if self.dtype_with_channels_to_cvtype2(np.dtype(depth), n_channels) != cv_type:
                 raise CvBridgeError('encoding specified as %s, but image has incompatible type %s'
                                     % (encoding, cv_type))
         if cvim.dtype.byteorder == '>':
             img_msg.is_bigendian = True
-        img_msg.data.frombytes(cvim.tobytes())
+        # Copy the pixels once: view the (C contiguous) array as bytes instead of going through
+        # tobytes(), which makes a second copy. #443
+        img_msg.data.frombytes(np.ascontiguousarray(cvim).reshape(-1).view(np.uint8))
         img_msg.step = len(img_msg.data) // cvim.shape[0]
 
         return img_msg

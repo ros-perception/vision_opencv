@@ -98,6 +98,17 @@ class TestConversions(unittest.TestCase):
             self.assertEqual(decoded.dtype, np.uint16, msg=(dst_format, shape))
             np.testing.assert_array_equal(decoded, img.squeeze(), err_msg=dst_format)
 
+        # jp2 keeps 16 bits too, as in C++. OpenJPEG cannot encode very small images, and
+        # OpenCV writes it lossy by default, so the values are only close.
+        gradient = 1000 + 400 * np.add.outer(np.arange(64), np.arange(64))
+        for img, cv_type in ((gradient.astype(np.uint16), '16UC1'),
+                             (np.dstack([gradient] * 3).astype(np.uint16), '16UC3')):
+            msg = br.cv2_to_compressed_imgmsg(img, 'jp2')
+            self.assertEqual(msg.format, '%s; jp2 compressed' % cv_type)
+            decoded = br.compressed_imgmsg_to_cv2(msg)
+            self.assertEqual(decoded.dtype, np.uint16)
+            self.assertLessEqual(np.abs(decoded.astype(int) - img).max(), 100)
+
         # Signed and floating point images are stored as 8 bits, so no type is announced.
         for dtype in (np.int8, np.int16, np.int32, np.float32, np.float64):
             for shape in ((4, 4), (4, 4, 3)):
@@ -167,6 +178,35 @@ class TestConversions(unittest.TestCase):
         self.assertRaises(CvBridgeError, br.imgmsg_to_cv2, msg, 'bgr8')
         self.assertRaises(CvBridgeError, br.imgmsg_to_cv2, msg, 'mono16')
 
+    def test_cv2_to_imgmsg_data(self):
+        # The message holds the pixels in row order, whatever the dtype and memory layout. #443
+        br = CvBridge()
+        rng = np.random.default_rng(0)
+        for dtype in (np.uint8, np.int8, np.uint16, np.int16, np.int32, np.float32, np.float64):
+            for shape in ((6, 8), (6, 8, 1), (6, 8, 3), (6, 8, 4)):
+                img = (rng.random(shape) * 100).astype(dtype)
+                msg = br.cv2_to_imgmsg(img)
+                self.assertEqual(bytes(msg.data), img.tobytes(), msg=(dtype, shape))
+                self.assertEqual(msg.step, img.strides[0], msg=(dtype, shape))
+                np.testing.assert_array_equal(br.imgmsg_to_cv2(msg).reshape(shape), img)
+
+        # Arrays that are not C contiguous are copied in row order
+        base = np.arange(10 * 12 * 3, dtype=np.float32).reshape(10, 12, 3)
+        for img in (base[::2, 1:7], base[:, :, ::-1], np.asfortranarray(base),
+                    base.transpose(1, 0, 2)):
+            self.assertFalse(img.flags['C_CONTIGUOUS'])
+            msg = br.cv2_to_imgmsg(img)
+            self.assertEqual(bytes(msg.data), img.tobytes())
+            self.assertEqual(msg.step, img.shape[1] * 3 * 4)
+            np.testing.assert_array_equal(br.imgmsg_to_cv2(msg), img)
+
+        # Big endian floats keep their byte order
+        img = np.linspace(0, 1, 20, dtype='>f4').reshape(4, 5)
+        msg = br.cv2_to_imgmsg(img)
+        self.assertTrue(msg.is_bigendian)
+        self.assertEqual(bytes(msg.data), img.tobytes())
+        np.testing.assert_array_equal(br.imgmsg_to_cv2(msg), img)
+
     def test_row_padding(self):
         # Rows padded to a 4-byte boundary: the padding is not a whole number of pixels.
         br = CvBridge()
@@ -201,6 +241,23 @@ class TestConversions(unittest.TestCase):
         # Only the padding of the last row is missing.
         self.assertEqual(br.imgmsg_to_cv2(image(step=16, size=28)).shape, (2, 4, 3))
 
+    def test_cv2_type_codes_from_other_opencv(self):
+        # The Python cv2 module may come from another OpenCV version than the one cv_bridge
+        # was built against (e.g. opencv-python 5 next to the system OpenCV 4), so its type
+        # codes do not match the ones returned by getCvType(). Encoding must still work.
+        br = CvBridge()
+        br.cvtype_to_name = {(k << 2) | 0x7f: v for k, v in br.cvtype_to_name.items()}
+        img = np.zeros((2, 4, 3), dtype=np.uint8)
+        for encoding in ['rgb8', 'bgr8', '8UC3']:
+            msg = br.cv2_to_imgmsg(img, encoding)
+            self.assertEqual(msg.encoding, encoding)
+            np.testing.assert_array_equal(br.imgmsg_to_cv2(msg), img, err_msg=encoding)
+        self.assertEqual(br.cv2_to_imgmsg(np.zeros((2, 4), np.uint16), 'mono16').encoding,
+                         'mono16')
+        # An encoding that does not match the image is still rejected
+        self.assertRaises(CvBridgeError, br.cv2_to_imgmsg, img, 'mono8')
+        self.assertRaises(CvBridgeError, br.cv2_to_imgmsg, img, '16UC3')
+
 
 if __name__ == '__main__':
 
@@ -212,6 +269,8 @@ if __name__ == '__main__':
     suite.addTest(TestConversions('test_yuv420_semi_planar'))
     suite.addTest(TestConversions('test_endianness'))
     suite.addTest(TestConversions('test_generic_to_known_format'))
+    suite.addTest(TestConversions('test_cv2_to_imgmsg_data'))
     suite.addTest(TestConversions('test_row_padding'))
     suite.addTest(TestConversions('test_malformed_image'))
+    suite.addTest(TestConversions('test_cv2_type_codes_from_other_opencv'))
     unittest.TextTestRunner(verbosity=2).run(suite)

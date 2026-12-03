@@ -31,6 +31,7 @@ class PinholeCameraModel:
         self._tf_frame = None
         self._stamp = None
         self._resolution = None
+        self._distortion_model = None
 
     def from_camera_info(self, msg) -> None:
         """
@@ -46,6 +47,7 @@ class PinholeCameraModel:
             self._d = None
         self._r = _mkmat(3, 3, msg.r)
         self._p = _mkmat(3, 4, msg.p)
+        self._distortion_model = msg.distortion_model
         self._full_k = _mkmat(3, 3, msg.k)
         self._full_p = _mkmat(3, 4, msg.p)
         self._width = msg.width
@@ -84,6 +86,10 @@ class PinholeCameraModel:
         `rectified` must have the size of the image the camera publishes, which is the
         region of interest divided by the binning. A :exc:`ValueError` is raised otherwise.
 
+        For the ``equidistant`` model, :math:`D` holds the fisheye coefficients k1 to k4.
+        A shorter :math:`D` is padded with zeros, and a :exc:`ValueError` is raised if a
+        coefficient after the fourth is non-zero.
+
         :param raw:       input image
         :type raw:        :class:`CvMat` or :class:`IplImage`
         :param rectified: rectified output image
@@ -93,12 +99,17 @@ class PinholeCameraModel:
         # cover the binned ROI that the raw image holds, not the full sensor.
         width = self._raw_roi.width // self._binning_x
         height = self._raw_roi.height // self._binning_y
-        self.mapx = numpy.ndarray(shape=(height, width, 1),
-                                  dtype='float32')
-        self.mapy = numpy.ndarray(shape=(height, width, 1),
-                                  dtype='float32')
-        cv2.initUndistortRectifyMap(self._k, self._d, self._r, self._p,
-                                    (width, height), cv2.CV_32FC1, self.mapx, self.mapy)
+        if self._is_equidistant():
+            self.mapx, self.mapy = cv2.fisheye.initUndistortRectifyMap(
+                self._k, self._fisheye_d(), self._r, self._p,
+                (width, height), cv2.CV_32FC1)
+        else:
+            self.mapx = numpy.ndarray(shape=(height, width, 1),
+                                      dtype='float32')
+            self.mapy = numpy.ndarray(shape=(height, width, 1),
+                                      dtype='float32')
+            cv2.initUndistortRectifyMap(self._k, self._d, self._r, self._p,
+                                        (width, height), cv2.CV_32FC1, self.mapx, self.mapy)
         result = cv2.remap(raw, self.mapx, self.mapy, cv2.INTER_CUBIC, rectified)
         if result is not rectified:
             # remap only writes into rectified when its size and type fit the result.
@@ -116,14 +127,39 @@ class PinholeCameraModel:
         Applies the rectification specified by camera parameters
         :math:`K` and and :math:`D` to point (u, v).
 
+        For the ``equidistant`` model, :math:`D` holds the fisheye coefficients k1 to k4.
+        A shorter :math:`D` is padded with zeros, and a :exc:`ValueError` is raised if a
+        coefficient after the fourth is non-zero.
+
         :param uv_raw:    pixel coordinates
         :type uv_raw:     (u, v)
         :rtype:           numpy.ndarray
         """
         src = _mkmat(1, 2, list(uv_raw))
         src.resize((1, 1, 2))
-        dst = cv2.undistortPoints(src, self._k, self._d, R=self._r, P=self._p)
+        if self._is_equidistant():
+            dst = cv2.fisheye.undistortPoints(
+                src, self._k, self._fisheye_d(), R=self._r, P=self._p)
+        else:
+            dst = cv2.undistortPoints(src, self._k, self._d, R=self._r, P=self._p)
         return dst[0, 0]
+
+    def _is_equidistant(self) -> bool:
+        # Fisheye lenses need the cv2.fisheye functions, the same as in C++.
+        return self._distortion_model == 'equidistant'
+
+    def _fisheye_d(self) -> numpy.ndarray:
+        # cv2.fisheye needs exactly the four coefficients k1, k2, k3, k4.
+        d = numpy.zeros((4, 1))
+        if self._d is not None:
+            if numpy.any(self._d[4:]):
+                # Like C++, fail instead of silently dropping coefficients.
+                raise ValueError(
+                    'the equidistant model takes four distortion coefficients (k1 to k4), '
+                    f'but D has non-zero values after the fourth: {self._d.ravel().tolist()}')
+            n = min(4, len(self._d))
+            d[:n] = self._d[:n]
+        return d
 
     def project_3d_to_pixel(self, point) -> tuple[float, float]:
         """

@@ -7,16 +7,10 @@ on:
   push:
     branches: [rolling, lyrical, jazzy, humble]
   workflow_dispatch:
-  workflow_call:  # from nightly.yaml
-    inputs:
-      branch:
-        description: Distro branch to test
-        type: string
-        required: true
 
 concurrency:
   # A new push to a PR cancels the older run. Other runs never cancel each other.
-  group: ${{ github.workflow }}-${{ inputs.branch }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 permissions:
@@ -43,13 +37,11 @@ jobs:
             ros_repo: testing
             downstream: true
     env:
-      ROS_DISTRO: ${{ inputs.branch || github.base_ref || github.ref_name }}
+      ROS_DISTRO: ${{ github.base_ref || github.ref_name }}
       ROS_REPO: ${{ matrix.ros_repo }}
       CCACHE_DIR: ${{ github.workspace }}/.ccache
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.branch }}
       - name: Downstream and ABI settings
         run: |
           if [ "${{ matrix.downstream }}" = "true" ]; then

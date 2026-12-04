@@ -6,6 +6,7 @@ on:
   schedule:
     - cron: '17 4 * * MON-FRI'
   workflow_dispatch:
+  pull_request:  # TEMP: test every distro on the PR that adds CI. Drop before merging.
 
 permissions:
   contents: read

@@ -1,0 +1,55 @@
+# Build and test vision_opencv with industrial_ci.
+# The same file lives on every distro branch: the ROS distro is the name of the branch.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [rolling, lyrical, jazzy, humble]
+  workflow_dispatch:
+
+concurrency:
+  # A new push to a PR cancels the older run. Other runs never cancel each other.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  industrial_ci:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # main: released packages
+        # testing: packages of the next sync, to see problems early
+        # image_pipeline: image_pipeline built and tested against this change
+        # Rolling has no released packages for its Ubuntu yet, only testing ones.
+        name: ${{ fromJSON((github.base_ref || github.ref_name) == 'rolling' && '["testing", "image_pipeline"]' || '["main", "testing", "image_pipeline"]') }}
+    env:
+      ROS_DISTRO: ${{ github.base_ref || github.ref_name }}
+      ROS_REPO: ${{ matrix.name == 'main' && 'main' || 'testing' }}
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+    steps:
+      - uses: actions/checkout@v7
+      - name: Downstream and ABI settings
+        run: |
+          if [ "${{ matrix.name }}" = "image_pipeline" ]; then
+            echo "DOWNSTREAM_WORKSPACE=github:ros-perception/image_pipeline#${ROS_DISTRO}" >> "$GITHUB_ENV"
+          fi
+          # Changes on the stable branches must keep the ABI of the branch
+          if [ "${{ matrix.name }}" = "main" ] && [ "${{ github.event_name }}" = "pull_request" ]; then
+            case "${ROS_DISTRO}" in
+              jazzy|humble)
+                echo "ABICHECK_URL=github:${{ github.repository }}#${ROS_DISTRO}" >> "$GITHUB_ENV"
+                ;;
+            esac
+          fi
+      - uses: actions/cache@v6
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ccache-${{ env.ROS_DISTRO }}-${{ matrix.name }}-${{ github.sha }}
+          restore-keys: ccache-${{ env.ROS_DISTRO }}-${{ matrix.name }}-
+      - uses: ros-industrial/industrial_ci@125164b9f1883cdf1858897a7146d1bebf2be5c6  # master, 2026-06-01

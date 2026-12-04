@@ -2,6 +2,31 @@
 Changelog for package image_geometry
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+4.1.1 (2026-12-04)
+------------------
+* image_geometry: rectify equidistant (fisheye) cameras in Python (`#680 <https://github.com/ros-perception/vision_opencv//issues/680>`_)
+* Migrate and update image_geometry documentation from wiki.ros.org (`#594 <https://github.com/ros-perception/vision_opencv//issues/594>`_)
+* Split image_geometry OpenCV dependencies (`#654 <https://github.com/ros-perception/vision_opencv//issues/654>`_)
+* Fix Y in the Python stereo Q when fx != fy (`#641 <https://github.com/ros-perception/vision_opencv//issues/641>`_)
+* Fix primed/unprimed wording in StereoCameraModel::updateQ() comment (`#578 <https://github.com/ros-perception/vision_opencv//issues/578>`_)
+* Account for the principal point offset in the Python stereo model (`#637 <https://github.com/ros-perception/vision_opencv//issues/637>`_)
+* image_geometry: add normalize option to Python project_pixel_to_3d_ray (`#580 <https://github.com/ros-perception/vision_opencv//issues/580>`_)
+* image_geometry: add StereoCameraModel::project3dToDisparity() (`#581 <https://github.com/ros-perception/vision_opencv//issues/581>`_)
+* enable ament_lint_auto in cv_bridge and image_geometry (`#542 <https://github.com/ros-perception/vision_opencv//issues/542>`_)
+* Support OpenCV5 (`#572 <https://github.com/ros-perception/vision_opencv//issues/572>`_)
+* Use the full-resolution focal length in fov_x and fov_y (`#586 <https://github.com/ros-perception/vision_opencv//issues/586>`_)
+* Size the Python rectify_image maps to the binned ROI (`#587 <https://github.com/ros-perception/vision_opencv//issues/587>`_)
+* Scale Tx and Ty in P for binning in the Python camera model (`#591 <https://github.com/ros-perception/vision_opencv//issues/591>`_)
+* Replace rcpputils::endian with std::endian (`#565 <https://github.com/ros-perception/vision_opencv//issues/565>`_)
+* Clean up Deprecated functions (`#560 <https://github.com/ros-perception/vision_opencv//issues/560>`_)
+* fix cmake deprecation (`#551 <https://github.com/ros-perception/vision_opencv//issues/551>`_)
+* Merge pull request `#529 <https://github.com/ros-perception/vision_opencv//issues/529>`_ from `ScottMonaghan/image_geometry-documentation-not-generating-#528 <https://github.com/ScottMonaghan/image_geometry-documentation-not-generating-/issues/528>`_
+* clean up readability formatting & typos in doc strings
+* add consistant warnings
+* change mkmat() helper function to private
+* Fix documentation generation
+* Contributors: Alejandro Hernández Cordero, Kenji Brameld, Maurice Alexander Purnawan, Michael Carlstrom, Oke Iyanuoluwa Enoch, Rahul Seervi, Scott Monaghan, Xiaodong Frances TAN, jmackay2, mosfet80
+
 4.1.0 (2024-04-19)
 ------------------
 * Handle upstream deprecation of numpy.matrix, by deprecating methods that return numpy.matrix (`#527 <https://github.com/ros-perception/vision_opencv/issues/527>`_)

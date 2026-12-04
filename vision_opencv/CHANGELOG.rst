@@ -2,6 +2,12 @@
 Changelog for package vision_opencv
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+4.1.1 (2026-12-04)
+------------------
+* vision opencv documentation (`#612 <https://github.com/ros-perception/vision_opencv//issues/612>`_)
+* fix cmake deprecation (`#551 <https://github.com/ros-perception/vision_opencv//issues/551>`_)
+* Contributors: Alejandro Hernández Cordero, mosfet80
+
 4.1.0 (2024-04-19)
 ------------------
 

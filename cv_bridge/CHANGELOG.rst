@@ -2,6 +2,40 @@
 Changelog for package cv_bridge
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+4.1.1 (2026-12-04)
+------------------
+* docs(cv_bridge): clarify encodings supported by conversion APIs (`#569 <https://github.com/ros-perception/vision_opencv//issues/569>`_)
+* Scale float images in cvtColorForDisplay by default (`#656 <https://github.com/ros-perception/vision_opencv//issues/656>`_)
+* Validate image geometry in the type adapter (`#592 <https://github.com/ros-perception/vision_opencv//issues/592>`_)
+* cv_bridge: do not load OpenCV when importing cv_bridge in Python (`#663 <https://github.com/ros-perception/vision_opencv//issues/663>`_)
+* Allow a generic type to become a known format of the same type (`#658 <https://github.com/ros-perception/vision_opencv//issues/658>`_)
+* Copy image data once in cv2_to_imgmsg (`#657 <https://github.com/ros-perception/vision_opencv//issues/657>`_)
+* Add the type to the C++ compressed image format for 16 bit images (`#655 <https://github.com/ros-perception/vision_opencv//issues/655>`_)
+* Use nanobind for the cv_bridge Python module and remove cv_bridge.boost (`#620 <https://github.com/ros-perception/vision_opencv//issues/620>`_)
+* Remove the leftover Boost headers dependency from cv_bridge (`#618 <https://github.com/ros-perception/vision_opencv//issues/618>`_)
+* cv_bridge: check the encoding in cv2_to_imgmsg without cv2 type codes (`#662 <https://github.com/ros-perception/vision_opencv//issues/662>`_)
+* Migrate and improve cv_bridge documentation from wiki.ros.org (`#593 <https://github.com/ros-perception/vision_opencv//issues/593>`_)
+* cv_bridge: clarify error when converting a generic encoding to mono/color (`#579 <https://github.com/ros-perception/vision_opencv//issues/579>`_)
+* Unify export macros and deprecate visibility_control.h (`#590 <https://github.com/ros-perception/vision_opencv//issues/590>`_)
+* Fix integer overflow in matFromImage size checks (`#588 <https://github.com/ros-perception/vision_opencv//issues/588>`_)
+* cv_bridge: add NV12 and NV21 (semi-planar YUV 4:2:0) support (`#613 <https://github.com/ros-perception/vision_opencv//issues/613>`_)
+* enable ament_lint_auto in cv_bridge and image_geometry (`#542 <https://github.com/ros-perception/vision_opencv//issues/542>`_)
+* prefix compressed 'format' with OpenCV type (`#555 <https://github.com/ros-perception/vision_opencv//issues/555>`_)
+* cv_bridge: keep 16 bit mono images 16 bit through compression (`#582 <https://github.com/ros-perception/vision_opencv//issues/582>`_)
+* Fix compatibility with numpy 2 (`#573 <https://github.com/ros-perception/vision_opencv//issues/573>`_)
+* Honor row padding that is not a whole number of pixels in imgmsg_to_cv2 (`#585 <https://github.com/ros-perception/vision_opencv//issues/585>`_)
+* Support OpenCV5 (`#572 <https://github.com/ros-perception/vision_opencv//issues/572>`_)
+* Replace rcpputils::endian with std::endian (`#565 <https://github.com/ros-perception/vision_opencv//issues/565>`_)
+* Remove `pycompat.hpp` (`#558 <https://github.com/ros-perception/vision_opencv//issues/558>`_)
+* Merge pull request `#563 <https://github.com/ros-perception/vision_opencv//issues/563>`_ from michaelcarlstrom-civrobotics/split-into-build-and-exec
+* Fix final confusion between format and encoding. (`#562 <https://github.com/ros-perception/vision_opencv//issues/562>`_)
+* Merge pull request `#541 <https://github.com/ros-perception/vision_opencv//issues/541>`_ from ijnek/feat/506
+* Update cv_bridge/include/cv_bridge/cv_mat_sensor_msgs_image_type_adapter.hpp
+* Merge pull request `#540 <https://github.com/ros-perception/vision_opencv//issues/540>`_ from ijnek/feat/max-encoding
+* remove code duplicate in ROSCvMatContainer
+* ensure same format encoding happens for all encoded types
+* Contributors: Alejandro Hernández Cordero, Christian Rauch, Kenji Brameld, Maurice Alexander Purnawan, Michael Carlstrom, Oke Iyanuoluwa Enoch, Patrick Roncagliolo, Rahul Seervi, Yuchen Fan, ijnek, jmackay2, talregev
+
 4.1.0 (2024-04-19)
 ------------------
 

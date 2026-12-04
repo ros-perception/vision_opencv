@@ -2,6 +2,11 @@
 Changelog for package opencv_tests
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+4.1.1 (2026-12-04)
+------------------
+* fix setuptools deprecations (`#550 <https://github.com/ros-perception/vision_opencv//issues/550>`_)
+* Contributors: mosfet80
+
 4.1.0 (2024-04-19)
 ------------------
 

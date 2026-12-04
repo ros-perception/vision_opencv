@@ -1,6 +1,6 @@
 <package format="2">
   <name>cv_bridge</name>
-  <version>4.1.0</version>
+  <version>4.1.1</version>
   <description>
     This contains CvBridge, which converts between ROS 2 Image messages and OpenCV images.
   </description>

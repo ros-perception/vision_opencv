@@ -97,3 +97,24 @@ TEST(TestDynamicScaling, floatImagesScaledByDefault)
   ASSERT_EQ(out->image.type(), CV_8UC3);
   EXPECT_EQ(out->image.at<cv::Vec3b>(0), cv::Vec3b(128, 128, 128));
 }
+
+// Without an output encoding, single channel float images of any depth are shown as BGR
+TEST(TestDynamicScaling, guessOutputEncodingForFloatImages)
+{
+  for (const int type : {CV_32FC1, CV_64FC1}) {
+    const cv::Mat_<double> values = (cv::Mat_<double>(1, 3) << 0.5, 1.0, 1.5);
+    cv::Mat depth;
+    values.convertTo(depth, type);
+    const std::string encoding = type == CV_32FC1 ?
+      sensor_msgs::image_encodings::TYPE_32FC1 : sensor_msgs::image_encodings::TYPE_64FC1;
+    const auto source =
+      std::make_shared<cv_bridge::CvImage>(std_msgs::msg::Header(), encoding, depth);
+
+    cv_bridge::CvImageConstPtr out;
+    ASSERT_NO_THROW(out = cv_bridge::cvtColorForDisplay(source, "")) << encoding;
+    EXPECT_EQ(out->encoding, "bgr8") << encoding;
+    ASSERT_EQ(out->image.type(), CV_8UC3) << encoding;
+    EXPECT_EQ(out->image.at<cv::Vec3b>(0), cv::Vec3b(0, 0, 0)) << encoding;
+    EXPECT_EQ(out->image.at<cv::Vec3b>(2), cv::Vec3b(255, 255, 255)) << encoding;
+  }
+}

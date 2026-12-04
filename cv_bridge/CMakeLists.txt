@@ -15,6 +15,28 @@ if(ANDROID)
 endif()
 
 if(NOT CV_BRIDGE_DISABLE_PYTHON)
+  if(CMAKE_CROSSCOMPILING AND NOT Python3_NumPy_INCLUDE_DIR)
+    # FindPython locates the NumPy headers by running the Python interpreter, which is the one
+    # of the build machine when cross-compiling, so also look for them in the target sysroot.
+    find_package(Python3 QUIET COMPONENTS Development)
+    if(Python3_Development_FOUND)
+      set(_python_dir "python${Python3_VERSION_MAJOR}.${Python3_VERSION_MINOR}")
+      find_path(_cv_bridge_numpy_include_dir numpy/arrayobject.h
+        PATHS /usr /usr/local
+        PATH_SUFFIXES
+          lib/${_python_dir}/site-packages/numpy/_core/include
+          lib/${_python_dir}/site-packages/numpy/core/include
+          lib/${_python_dir}/dist-packages/numpy/_core/include
+          lib/${_python_dir}/dist-packages/numpy/core/include
+          lib/python3/dist-packages/numpy/_core/include
+          lib/python3/dist-packages/numpy/core/include
+          include/${_python_dir}
+        NO_DEFAULT_PATH)
+      if(_cv_bridge_numpy_include_dir)
+        set(Python3_NumPy_INCLUDE_DIR "${_cv_bridge_numpy_include_dir}")
+      endif()
+    endif()
+  endif()
   find_package(Python3 REQUIRED COMPONENTS Development NumPy)
   find_package(Boost QUIET)
   if(Boost_VERSION_STRING VERSION_LESS "1.67")

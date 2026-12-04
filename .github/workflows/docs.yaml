@@ -1,0 +1,51 @@
+# Build the rosdoc2 documentation of the packages that have it.
+name: Docs
+
+on:
+  pull_request:
+    paths:
+      - '**/doc/**'
+      - '**.rst'
+      - '**.md'
+      - '**.py'
+      - '**.hpp'
+      - '**/rosdoc2.yaml'
+      - '.github/workflows/docs.yaml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  rosdoc2:
+    name: ${{ matrix.package }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [cv_bridge, image_geometry]
+    container:
+      image: ros:${{ github.base_ref || github.ref_name }}-ros-base
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install rosdoc2 and the package dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends doxygen git graphviz python3-venv
+          rosdep update
+          rosdep install --from-paths ${{ matrix.package }} -i -y
+          # rosdoc2 from git, as docs.ros.org uses it. The Ubuntu package can have
+          # dependencies that do not match, e.g. docutils for myst-parser.
+          python3 -m venv --system-site-packages /opt/rosdoc2
+          /opt/rosdoc2/bin/pip install \
+            git+https://github.com/ros-infrastructure/rosdoc2.git@c491824726382994703a60e61f0f4b6832565f65
+      - name: Build the documentation
+        run: |
+          . /opt/ros/${ROS_DISTRO}/setup.sh
+          # rosdoc2 runs sphinx-apidoc and sphinx-build from PATH
+          export PATH=/opt/rosdoc2/bin:$PATH
+          rosdoc2 build --package-path ${{ matrix.package }}

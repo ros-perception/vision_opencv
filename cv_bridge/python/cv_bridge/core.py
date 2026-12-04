@@ -139,10 +139,22 @@ class CvBridge(object):
         if desired_encoding == 'passthrough':
             return im
 
+        if im is None:
+            raise CvBridgeError('Could not decode the compressed image')
+        # The decoded image keeps the layout that was compressed: mono or color, 8 or 16 bit
+        n_channels = 1 if im.ndim == 2 else im.shape[2]
+        layout = {1: 'mono', 3: 'bgr', 4: 'bgra'}.get(n_channels)
+        bits = {np.dtype(np.uint8): '8', np.dtype(np.uint16): '16'}.get(im.dtype)
+        if layout is None or bits is None:
+            raise CvBridgeError('Cannot convert a decoded image with %d channels of %s'
+                                % (n_channels, im.dtype))
+        if n_channels == 1 and im.ndim == 3:
+            im = im[:, :, 0]
+
         from cv_bridge.boost.cv_bridge_boost import cvtColor2
 
         try:
-            res = cvtColor2(im, 'bgr8', desired_encoding)
+            res = cvtColor2(im, layout + bits, desired_encoding)
         except RuntimeError as e:
             raise CvBridgeError(e)
 

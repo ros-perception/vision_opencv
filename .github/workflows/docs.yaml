@@ -1,0 +1,44 @@
+# Build the rosdoc2 documentation of the packages that have it.
+name: Docs
+
+on:
+  pull_request:
+    paths:
+      - '**/doc/**'
+      - '**.rst'
+      - '**.md'
+      - '**.py'
+      - '**.hpp'
+      - '**/rosdoc2.yaml'
+      - '.github/workflows/docs.yaml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  rosdoc2:
+    name: ${{ matrix.package }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [cv_bridge, image_geometry]
+    container:
+      image: ros:${{ github.base_ref || github.ref_name }}-ros-base
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install rosdoc2 and the package dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends doxygen graphviz python3-rosdoc2
+          rosdep update
+          rosdep install --from-paths ${{ matrix.package }} -i -y
+      - name: Build the documentation
+        run: |
+          . /opt/ros/${ROS_DISTRO}/setup.sh
+          rosdoc2 build --package-path ${{ matrix.package }}

@@ -1,0 +1,22 @@
+# Scheduled runs only start from the default branch, so this one file
+# tests every distro branch each weekday, to catch broken dependencies.
+name: Nightly
+
+on:
+  schedule:
+    - cron: '17 4 * * MON-FRI'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: ${{ matrix.branch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        branch: [rolling, lyrical, jazzy, humble]
+    uses: ./.github/workflows/ci.yaml
+    with:
+      branch: ${{ matrix.branch }}

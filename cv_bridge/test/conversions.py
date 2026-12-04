@@ -72,6 +72,40 @@ class TestConversions(unittest.TestCase):
                             self.assertTrue(original.shape == newimg.shape)
                         self.assertTrue(len(original.tobytes()) == len(newimg.tobytes()))
 
+    def test_compressed_desired_encoding(self):
+        # The decoded image is not always bgr8: mono, 16 bit and 4 channel images keep their
+        # layout through PNG, and converting them to a desired encoding must start from it.
+        br = CvBridge()
+        rng = np.random.default_rng(0)
+        mono8 = rng.integers(0, 256, (6, 8), dtype=np.uint8)
+        mono16 = rng.integers(0, 65536, (6, 8), dtype=np.uint16)
+        bgr8 = rng.integers(0, 256, (6, 8, 3), dtype=np.uint8)
+        bgra8 = rng.integers(0, 256, (6, 8, 4), dtype=np.uint8)
+        bgr16 = rng.integers(0, 65536, (6, 8, 3), dtype=np.uint16)
+
+        def decode(img, desired_encoding):
+            msg = br.cv2_to_compressed_imgmsg(img, 'png')
+            return br.compressed_imgmsg_to_cv2(msg, desired_encoding)
+
+        np.testing.assert_array_equal(decode(mono8, 'mono8'), mono8)
+        np.testing.assert_array_equal(decode(mono8, 'bgr8'), np.dstack([mono8] * 3))
+        np.testing.assert_array_equal(decode(mono16, 'mono16'), mono16)
+        # Scaled down as for an uncompressed mono16 image
+        np.testing.assert_array_equal(
+            decode(mono16, 'mono8'),
+            br.imgmsg_to_cv2(br.cv2_to_imgmsg(mono16, 'mono16'), 'mono8'))
+        np.testing.assert_array_equal(decode(bgr8, 'bgr8'), bgr8)
+        np.testing.assert_array_equal(decode(bgr8, 'rgb8'), bgr8[:, :, ::-1])
+        np.testing.assert_array_equal(decode(bgra8, 'bgra8'), bgra8)
+        np.testing.assert_array_equal(decode(bgra8, 'rgba8'), bgra8[:, :, [2, 1, 0, 3]])
+        np.testing.assert_array_equal(decode(bgra8, 'bgr8'), bgra8[:, :, :3])
+        np.testing.assert_array_equal(decode(bgr16, 'bgr16'), bgr16)
+        np.testing.assert_array_equal(decode(bgr16, 'rgb16'), bgr16[:, :, ::-1])
+
+        # Data that is not an image cannot be converted
+        msg = sensor_msgs.msg.CompressedImage(format='png', data=b'not an image')
+        self.assertRaises(CvBridgeError, br.compressed_imgmsg_to_cv2, msg, 'bgr8')
+
     def test_compressed_format(self):
         br = CvBridge()
 
@@ -226,6 +260,7 @@ if __name__ == '__main__':
     suite.addTest(TestConversions('test_mono16_cv2'))
     suite.addTest(TestConversions('test_encode_decode_cv2'))
     suite.addTest(TestConversions('test_encode_decode_cv2_compressed'))
+    suite.addTest(TestConversions('test_compressed_desired_encoding'))
     suite.addTest(TestConversions('test_compressed_format'))
     suite.addTest(TestConversions('test_endianness'))
     suite.addTest(TestConversions('test_cv2_to_imgmsg_data'))

@@ -35,7 +35,7 @@ jobs:
       - name: Install rosdoc2 and the package dependencies
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends doxygen graphviz python3-venv
+          apt-get install -y --no-install-recommends doxygen git graphviz python3-venv
           rosdep update
           rosdep install --from-paths ${{ matrix.package }} -i -y
           # rosdoc2 from git, as docs.ros.org uses it. The Ubuntu package can have
@@ -46,4 +46,6 @@ jobs:
       - name: Build the documentation
         run: |
           . /opt/ros/${ROS_DISTRO}/setup.sh
-          /opt/rosdoc2/bin/rosdoc2 build --package-path ${{ matrix.package }}
+          # rosdoc2 runs sphinx-apidoc and sphinx-build from PATH
+          export PATH=/opt/rosdoc2/bin:$PATH
+          rosdoc2 build --package-path ${{ matrix.package }}

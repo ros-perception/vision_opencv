@@ -23,28 +23,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          # Released packages
-          - name: main
-            ros_repo: main
-            downstream: false
-          # Packages of the next sync, to see problems early
-          - name: testing
-            ros_repo: testing
-            downstream: false
-          # image_pipeline built and tested against this change
-          - name: image_pipeline
-            ros_repo: testing
-            downstream: true
+        # main: released packages
+        # testing: packages of the next sync, to see problems early
+        # image_pipeline: image_pipeline built and tested against this change
+        # Rolling has no released packages for its Ubuntu yet, only testing ones.
+        name: ${{ fromJSON((github.base_ref || github.ref_name) == 'rolling' && '["testing", "image_pipeline"]' || '["main", "testing", "image_pipeline"]') }}
     env:
       ROS_DISTRO: ${{ github.base_ref || github.ref_name }}
-      ROS_REPO: ${{ matrix.ros_repo }}
+      ROS_REPO: ${{ matrix.name == 'main' && 'main' || 'testing' }}
       CCACHE_DIR: ${{ github.workspace }}/.ccache
     steps:
       - uses: actions/checkout@v7
       - name: Downstream and ABI settings
         run: |
-          if [ "${{ matrix.downstream }}" = "true" ]; then
+          if [ "${{ matrix.name }}" = "image_pipeline" ]; then
             echo "DOWNSTREAM_WORKSPACE=github:ros-perception/image_pipeline#${ROS_DISTRO}" >> "$GITHUB_ENV"
           fi
           # Changes on the stable branches must keep the ABI of the branch

@@ -172,8 +172,11 @@ protected:
  *    - \c "mono16"
  *
  * Generic encodings with an explicit depth and channel count, such as
- * \c "32FC1" and \c "16SC1", are also supported subject to the usual
- * cv_bridge conversion rules.
+ * \c "32FC1" and \c "16SC1", are also supported:
+ *    - To a generic encoding, the source must have the same number of channels, which are kept
+ *      as they are (e.g. \c "bgr8" to \c "8UC3").
+ *    - From a generic encoding to a known format (mono, color, Bayer or YUV), both must have the
+ *      same OpenCV type (e.g. \c "16UC3" to \c "bgr16", but not to \c "bgr8").
  *
  * If \a encoding is the empty string (the default), the returned CvImage has the same encoding
  * as \a source.
@@ -200,8 +203,11 @@ CV_BRIDGE_EXPORT CvImagePtr toCvCopy(
  *    - \c "mono16"
  *
  * Generic encodings with an explicit depth and channel count, such as
- * \c "32FC1" and \c "16SC1", are also supported subject to the usual
- * cv_bridge conversion rules.
+ * \c "32FC1" and \c "16SC1", are also supported:
+ *    - To a generic encoding, the source must have the same number of channels, which are kept
+ *      as they are (e.g. \c "bgr8" to \c "8UC3").
+ *    - From a generic encoding to a known format (mono, color, Bayer or YUV), both must have the
+ *      same OpenCV type (e.g. \c "16UC3" to \c "bgr16", but not to \c "bgr8").
  *
  * If \a encoding is the empty string (the default), the returned CvImage has the same encoding
  * as \a source.
@@ -235,8 +241,11 @@ CV_BRIDGE_EXPORT CvImagePtr toCvCopy(
  *    - \c "mono16"
  *
  * Generic encodings with an explicit depth and channel count, such as
- * \c "32FC1" and \c "16SC1", are also supported subject to the usual
- * cv_bridge conversion rules.
+ * \c "32FC1" and \c "16SC1", are also supported:
+ *    - To a generic encoding, the source must have the same number of channels, which are kept
+ *      as they are (e.g. \c "bgr8" to \c "8UC3").
+ *    - From a generic encoding to a known format (mono, color, Bayer or YUV), both must have the
+ *      same OpenCV type (e.g. \c "16UC3" to \c "bgr16", but not to \c "bgr8").
  *
  * If \a encoding is the empty string (the default), the returned CvImage has the same encoding
  * as \a source.
@@ -267,8 +276,11 @@ CV_BRIDGE_EXPORT CvImageConstPtr toCvShare(
  *    - \c "mono16"
  *
  * Generic encodings with an explicit depth and channel count, such as
- * \c "32FC1" and \c "16SC1", are also supported subject to the usual
- * cv_bridge conversion rules.
+ * \c "32FC1" and \c "16SC1", are also supported:
+ *    - To a generic encoding, the source must have the same number of channels, which are kept
+ *      as they are (e.g. \c "bgr8" to \c "8UC3").
+ *    - From a generic encoding to a known format (mono, color, Bayer or YUV), both must have the
+ *      same OpenCV type (e.g. \c "16UC3" to \c "bgr16", but not to \c "bgr8").
  *
  * If \a encoding is the empty string (the default), the returned CvImage has the same encoding
  * as \a source.
@@ -280,6 +292,10 @@ CV_BRIDGE_EXPORT CvImageConstPtr toCvShare(
 
 /**
  * \brief Convert a CvImage to another encoding using the same rules as toCvCopy
+ *
+ * \param source   The image to convert
+ * \param encoding The desired encoding: a named encoding such as \c "bgr8", or a generic one
+ * such as \c "32FC1", with the same rules for generic encodings as toCvCopy.
  */
 CV_BRIDGE_EXPORT CvImagePtr cvtColor(
   const CvImageConstPtr & source,

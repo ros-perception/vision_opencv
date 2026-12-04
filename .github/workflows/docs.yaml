@@ -35,10 +35,15 @@ jobs:
       - name: Install rosdoc2 and the package dependencies
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends doxygen graphviz python3-rosdoc2
+          apt-get install -y --no-install-recommends doxygen graphviz python3-venv
           rosdep update
           rosdep install --from-paths ${{ matrix.package }} -i -y
+          # rosdoc2 from git, as docs.ros.org uses it. The Ubuntu package can have
+          # dependencies that do not match, e.g. docutils for myst-parser.
+          python3 -m venv --system-site-packages /opt/rosdoc2
+          /opt/rosdoc2/bin/pip install \
+            git+https://github.com/ros-infrastructure/rosdoc2.git@c491824726382994703a60e61f0f4b6832565f65
       - name: Build the documentation
         run: |
           . /opt/ros/${ROS_DISTRO}/setup.sh
-          rosdoc2 build --package-path ${{ matrix.package }}
+          /opt/rosdoc2/bin/rosdoc2 build --package-path ${{ matrix.package }}

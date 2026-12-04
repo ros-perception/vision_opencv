@@ -718,10 +718,12 @@ CvImageConstPtr cvtColorForDisplay(
     try {
       // Let's decide upon an output encoding
       if (enc::numChannels(source->encoding) == 1) {
+        // 64 bit images are floating point (64FC1), which are scaled for display
         if ((source->encoding == enc::TYPE_32SC1) ||
           (enc::bitDepth(source->encoding) == 8) ||
           (enc::bitDepth(source->encoding) == 16) ||
-          (enc::bitDepth(source->encoding) == 32))
+          (enc::bitDepth(source->encoding) == 32) ||
+          (enc::bitDepth(source->encoding) == 64))
         {
           encoding = enc::BGR8;
         } else {

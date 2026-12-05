@@ -21,6 +21,8 @@
   <buildtool_export_depend>ament_cmake_ros_core</buildtool_export_depend>
 
   <build_depend>libopencv-dev</build_depend>
+  <!-- the CMake config of cv_bridge finds OpenCV for the packages using it (ament_export_dependencies) -->
+  <build_export_depend>libopencv-dev</build_export_depend>
   <build_depend>nanobind-dev</build_depend>
 
   <depend>python3-numpy</depend>

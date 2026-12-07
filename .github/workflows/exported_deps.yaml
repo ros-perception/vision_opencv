@@ -1,0 +1,46 @@
+# A package using cv_bridge finds it with only the dependencies that cv_bridge exports (e.g. libopencv-dev for the
+# OpenCV of its CMake config), as on the build farm, which installs only them for the packages depending on cv_bridge.
+name: Exported dependencies
+
+on:
+  pull_request:
+    paths:
+      - 'cv_bridge/package.xml'
+      - 'cv_bridge/CMakeLists.txt'
+      - 'cv_bridge/cmake/**'
+      - '.github/scripts/check_exported_deps.sh'
+      - '.github/workflows/exported_deps.yaml'
+  push:
+    branches: [rolling, lyrical, jazzy, humble]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  cv_bridge:
+    runs-on: ubuntu-latest
+    env:
+      ROS_DISTRO: ${{ github.base_ref || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Ubuntu of the distro
+        run: |
+          case "${ROS_DISTRO}" in
+            humble) echo "UBUNTU=jammy" >> "$GITHUB_ENV" ;;
+            jazzy) echo "UBUNTU=noble" >> "$GITHUB_ENV" ;;
+            *) echo "UBUNTU=resolute" >> "$GITHUB_ENV" ;;
+          esac
+      - name: Build cv_bridge with all its dependencies
+        run: |
+          mkdir -p ws
+          docker run --rm -e ROS_DISTRO -v "$PWD:/src:ro" -v "$PWD/ws:/ws" "ubuntu:${UBUNTU}" \
+            bash /src/.github/scripts/check_exported_deps.sh build
+      - name: Find cv_bridge with only its exported dependencies
+        run: |
+          docker run --rm -e ROS_DISTRO -v "$PWD:/src:ro" -v "$PWD/ws:/ws:ro" "ubuntu:${UBUNTU}" \
+            bash /src/.github/scripts/check_exported_deps.sh use

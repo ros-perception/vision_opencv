@@ -22,12 +22,8 @@
 
   <build_depend>libboost-python-dev</build_depend>
   <build_depend>libopencv-dev</build_depend>
-<<<<<<< HEAD
-=======
   <!-- the CMake config of cv_bridge finds OpenCV for the packages using it (ament_export_dependencies) -->
   <build_export_depend>libopencv-dev</build_export_depend>
-  <build_depend>nanobind-dev</build_depend>
->>>>>>> 1df6155 (cv_bridge: export libopencv-dev for its CMake config (build_export_depend) (#702))
 
   <depend>python3-numpy</depend>
   <depend>rclcpp</depend>

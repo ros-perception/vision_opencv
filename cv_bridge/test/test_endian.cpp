@@ -43,7 +43,7 @@ TEST(CvBridgeTest, oppositeEndianDepth)
   msg.width = 2;
   msg.height = 1;
   msg.step = 6;  // two depth samples followed by row padding
-  msg.is_bigendian = std::endian::native == std::endian::little;
+  msg.is_bigendian = boost::endian::order::native == boost::endian::order::little;
   if (msg.is_bigendian) {
     msg.data = {0x12, 0x34, 0xab, 0xcd, 0, 0};
   } else {
@@ -51,7 +51,7 @@ TEST(CvBridgeTest, oppositeEndianDepth)
   }
   for (const auto encoding : {"16UC1", "mono16"}) {
     msg.encoding = encoding;
-    const auto image = cv_bridge::toCvCopy(msg, "mono16");
+    const auto image = cv_bridge::toCvCopy(msg);
     ASSERT_EQ(image->image.type(), CV_16UC1);
     EXPECT_EQ(image->image.at<uint16_t>(0, 0), 0x1234);
     EXPECT_EQ(image->image.at<uint16_t>(0, 1), 0xabcd);

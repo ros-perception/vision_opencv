@@ -2,6 +2,9 @@
 Changelog for package image_geometry
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+5.0.0 (2026-12-15)
+------------------
+
 4.1.1 (2026-12-04)
 ------------------
 * image_geometry: rectify equidistant (fisheye) cameras in Python (`#680 <https://github.com/ros-perception/vision_opencv//issues/680>`_)

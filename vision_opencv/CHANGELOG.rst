@@ -2,6 +2,9 @@
 Changelog for package vision_opencv
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+5.0.0 (2026-12-15)
+------------------
+
 4.1.1 (2026-12-04)
 ------------------
 * vision opencv documentation (`#612 <https://github.com/ros-perception/vision_opencv//issues/612>`_)

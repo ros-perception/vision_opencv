@@ -2,6 +2,14 @@
 Changelog for package cv_bridge
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+5.0.0 (2026-12-15)
+------------------
+* cv_bridge: Preserve the pixel type when swapping byte order (`#703 <https://github.com/ros-perception/vision_opencv//issues/703>`_)
+* cv_bridge: export libopencv-dev for its CMake config (build_export_depend) (`#702 <https://github.com/ros-perception/vision_opencv//issues/702>`_)
+* cv_bridge: guess the display encoding for 64FC1 images (`#696 <https://github.com/ros-perception/vision_opencv//issues/696>`_)
+* cv_bridge: convert compressed images from their decoded layout (`#695 <https://github.com/ros-perception/vision_opencv//issues/695>`_)
+* Contributors: Garrett Brown, Kei Okada, Oke Iyanuoluwa Enoch
+
 4.1.1 (2026-12-04)
 ------------------
 * docs(cv_bridge): clarify encodings supported by conversion APIs (`#569 <https://github.com/ros-perception/vision_opencv//issues/569>`_)

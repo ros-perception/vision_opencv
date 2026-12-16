@@ -170,7 +170,7 @@ cv::Vec3d getRGBColor(const int color)
     case ROYALBLUE: c = cv::Vec3d(0.255, 0.412, 0.882); break;
     case SADDLEBROWN: c = cv::Vec3d(0.545, 0.271, 0.0745); break;
     case SALMON: c = cv::Vec3d(0.98, 0.502, 0.447); break;
-    case SANDYBROWN: c = cv::Vec3d(0.98, 0.643, 0.376); break;
+    case SANDYBROWN: c = cv::Vec3d(0.957, 0.643, 0.376); break;
     case SEAGREEN: c = cv::Vec3d(0.18, 0.545, 0.341); break;
     case SEASHELL: c = cv::Vec3d(1, 0.961, 0.933); break;
     case SIENNA: c = cv::Vec3d(0.627, 0.322, 0.176); break;

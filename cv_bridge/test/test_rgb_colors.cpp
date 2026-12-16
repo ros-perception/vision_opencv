@@ -12,6 +12,11 @@ TEST(RGBColors, testGetRGBColor)
   EXPECT_EQ(1, color[0]);
   EXPECT_EQ(0, color[1]);
   EXPECT_EQ(0, color[2]);
+  // sandybrown
+  color = cv_bridge::rgb_colors::getRGBColor(cv_bridge::rgb_colors::SANDYBROWN);
+  EXPECT_NEAR(0.957, color[0], 1e-3);
+  EXPECT_NEAR(0.643, color[1], 1e-3);
+  EXPECT_NEAR(0.376, color[2], 1e-3);
   // gray
   color = cv_bridge::rgb_colors::getRGBColor(cv_bridge::rgb_colors::GRAY);
   EXPECT_EQ(0.502, color[0]);

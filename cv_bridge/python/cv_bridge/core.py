@@ -134,13 +134,16 @@ class CvBridge(object):
         str_msg = cmprs_img_msg.data
         buf = np.ndarray(shape=(1, len(str_msg)),
                          dtype=np.uint8, buffer=cmprs_img_msg.data)
-        im = cv2.imdecode(buf, cv2.IMREAD_UNCHANGED)
+        try:
+            im = cv2.imdecode(buf, cv2.IMREAD_UNCHANGED)
+        except cv2.error as e:
+            raise CvBridgeError('Could not decode the compressed image') from e
+        if im is None:
+            raise CvBridgeError('Could not decode the compressed image')
 
         if desired_encoding == 'passthrough':
             return im
 
-        if im is None:
-            raise CvBridgeError('Could not decode the compressed image')
         # The decoded image keeps the layout that was compressed: mono or color, 8 or 16 bit
         n_channels = 1 if im.ndim == 2 else im.shape[2]
         layout = {1: 'mono', 3: 'bgr', 4: 'bgra'}.get(n_channels)

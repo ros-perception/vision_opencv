@@ -252,6 +252,8 @@ CV_BRIDGE_EXPORT CvImagePtr toCvCopy(
  * \param encoding The desired encoding of the image data. If it is the empty string (the
  * default), the returned CvImage has the encoding of the decoded image: "mono8", "bgr8" or
  * "bgra8".
+ *
+ * \throws cv_bridge::Exception if the image data cannot be decoded.
  */
 CV_BRIDGE_EXPORT CvImagePtr toCvCopy(
   const sensor_msgs::msg::CompressedImage & source,

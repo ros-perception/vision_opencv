@@ -661,10 +661,22 @@ CvImagePtr toCvCopy(
 
 CvImagePtr toCvCopy(const sensor_msgs::msg::CompressedImage & source, const std::string & encoding)
 {
+  if (source.data.empty()) {
+    throw Exception("Could not decode the compressed image: it has no data");
+  }
   // Construct matrix pointing to source data
-  const cv::Mat_<uchar> in(1, source.data.size(), const_cast<uchar *>(&source.data[0]));
+  const cv::Mat_<uchar> in(1, source.data.size(), const_cast<uchar *>(source.data.data()));
   // Loads as BGR or BGRA.
-  const cv::Mat rgb_a = cv::imdecode(in, cv::IMREAD_UNCHANGED);
+  cv::Mat rgb_a;
+  try {
+    rgb_a = cv::imdecode(in, cv::IMREAD_UNCHANGED);
+  } catch (const cv::Exception & e) {
+    throw Exception(std::string("Could not decode the compressed image: ") + e.what());
+  }
+  // imdecode returns an empty image for data that it cannot read
+  if (rgb_a.empty()) {
+    throw Exception("Could not decode the compressed image");
+  }
 
   // Formats such as PNG and TIFF keep 16 bit images, so imdecode returns them as CV_16U.
   // Label what was decoded with its real depth, so the data is not misinterpreted.

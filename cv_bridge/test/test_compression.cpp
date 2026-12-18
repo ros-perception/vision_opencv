@@ -181,3 +181,20 @@ TEST(CvBridgeTest, decompressionDepth)
   EXPECT_EQ(out->image.type(), CV_16UC1);
   EXPECT_EQ(out->image.at<uint16_t>(0, 0), 200 * 65535 / 255);
 }
+
+// Data that cannot be decoded is reported as a cv_bridge error, whatever encoding is requested.
+TEST(CvBridgeTest, decompressionInvalidData)
+{
+  sensor_msgs::msg::CompressedImage truncated;
+  cv::imencode(".png", cv::Mat(4, 4, CV_8UC3, cv::Scalar(1, 2, 3)), truncated.data);
+  truncated.data.resize(20);
+  sensor_msgs::msg::CompressedImage garbage;
+  garbage.data = {'n', 'o', 't', ' ', 'a', 'n', ' ', 'i', 'm', 'a', 'g', 'e'};
+  const sensor_msgs::msg::CompressedImage empty;
+
+  for (const std::string encoding : {"", "bgr8"}) {
+    EXPECT_THROW(cv_bridge::toCvCopy(empty, encoding), cv_bridge::Exception) << encoding;
+    EXPECT_THROW(cv_bridge::toCvCopy(garbage, encoding), cv_bridge::Exception) << encoding;
+    EXPECT_THROW(cv_bridge::toCvCopy(truncated, encoding), cv_bridge::Exception) << encoding;
+  }
+}

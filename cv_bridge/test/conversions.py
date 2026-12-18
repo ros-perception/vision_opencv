@@ -102,9 +102,14 @@ class TestConversions(unittest.TestCase):
         np.testing.assert_array_equal(decode(bgr16, 'bgr16'), bgr16)
         np.testing.assert_array_equal(decode(bgr16, 'rgb16'), bgr16[:, :, ::-1])
 
-        # Data that is not an image cannot be converted
-        msg = sensor_msgs.msg.CompressedImage(format='png', data=b'not an image')
-        self.assertRaises(CvBridgeError, br.compressed_imgmsg_to_cv2, msg, 'bgr8')
+    def test_invalid_compressed_image(self):
+        br = CvBridge()
+        for data in (b'', b'not an image'):
+            msg = sensor_msgs.msg.CompressedImage(format='png', data=data)
+            for encoding in ('passthrough', 'bgr8'):
+                with self.subTest(data=data, encoding=encoding):
+                    with self.assertRaises(CvBridgeError):
+                        br.compressed_imgmsg_to_cv2(msg, encoding)
 
     def test_compressed_format(self):
         br = CvBridge()
@@ -300,6 +305,7 @@ if __name__ == '__main__':
     suite.addTest(TestConversions('test_encode_decode_cv2'))
     suite.addTest(TestConversions('test_encode_decode_cv2_compressed'))
     suite.addTest(TestConversions('test_compressed_desired_encoding'))
+    suite.addTest(TestConversions('test_invalid_compressed_image'))
     suite.addTest(TestConversions('test_compressed_format'))
     suite.addTest(TestConversions('test_yuv420_semi_planar'))
     suite.addTest(TestConversions('test_endianness'))

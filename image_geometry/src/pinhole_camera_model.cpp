@@ -447,8 +447,9 @@ cv::Point2d PinholeCameraModel::unrectifyPoint(
   }
   assert(cache_->distortion_state == CALIBRATED);
 
-  // Convert to a ray
-  cv::Point3d ray = projectPixelTo3dRay(uv_rect, P);
+  // Convert to a ray from the center of this camera. Tx and Ty of P are the offset to the
+  // first camera of a stereo pair and take no part in the rectification.
+  const cv::Point3d ray((uv_rect.x - P(0, 2)) / P(0, 0), (uv_rect.y - P(1, 2)) / P(1, 1), 1.0);
 
   // Project the ray on the image
   cv::Mat r_vec, t_vec = cv::Mat_<double>::zeros(3, 1);

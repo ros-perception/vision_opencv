@@ -136,6 +136,30 @@ TEST_F(PinholeTest, rectifyPoint)
   }
 }
 
+// The right camera of a stereo pair has a non-zero Tx (Ty for a vertical pair) in P
+TEST_F(PinholeTest, unrectifyPointStereo)
+{
+  for (const cv::Point2d & t : {cv::Point2d(-26.5, 0.0), cv::Point2d(0.0, -26.5)}) {
+    cam_info_.p[3] = t.x;
+    cam_info_.p[7] = t.y;
+    for (uint32_t binning : {1, 2}) {
+      cam_info_.binning_x = cam_info_.binning_y = binning;
+      model_.fromCameraInfo(cam_info_);
+      ASSERT_EQ(t.x / binning, model_.Tx());
+      ASSERT_EQ(t.y / binning, model_.Ty());
+
+      for (double u : {200.0, 320.0, 440.0}) {
+        for (double v : {150.0, 240.0, 330.0}) {
+          const cv::Point2d uv_raw(u / binning, v / binning);
+          const cv::Point2d uv_unrect = model_.unrectifyPoint(model_.rectifyPoint(uv_raw));
+          EXPECT_NEAR(uv_raw.x, uv_unrect.x, 0.1);
+          EXPECT_NEAR(uv_raw.y, uv_unrect.y, 0.1);
+        }
+      }
+    }
+  }
+}
+
 TEST_F(PinholeTest, getDeltas)
 {
   double u = 100.0, v = 200.0, du = 17.0, dv = 23.0, Z = 2.0;

@@ -256,10 +256,14 @@ static void fill_sensor_msgs_image_from_cvmat(
     }
   }
 
-  image.step = static_cast<sensor_msgs::msg::Image::_step_type>(cv_mat.step);
-  const size_t size = cv_mat.step * cv_mat.rows;
-  image.data.resize(size);
-  memcpy(&image.data[0], cv_mat.data, size);
+  // The rows of a cropped cv::Mat are not contiguous, and only the pixels of its last row can be
+  // read, not a full step. Copy the rows without the bytes between them.
+  const size_t row_size = cv_mat.cols * cv_mat.elemSize();
+  image.step = static_cast<sensor_msgs::msg::Image::_step_type>(row_size);
+  image.data.resize(row_size * cv_mat.rows);
+  for (int row = 0; row < cv_mat.rows; ++row) {
+    memcpy(image.data.data() + row * row_size, cv_mat.ptr(row), row_size);
+  }
   image.header = header;
 }
 

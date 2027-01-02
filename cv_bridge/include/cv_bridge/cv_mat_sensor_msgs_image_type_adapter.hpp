@@ -245,6 +245,7 @@ static void fill_sensor_msgs_image_from_cvmat(
       case CV_8UC3:
         image.encoding = "bgr8";
         break;
+      case CV_16UC1:
       case CV_16SC1:
         image.encoding = "mono16";
         break;

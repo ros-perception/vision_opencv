@@ -70,6 +70,21 @@ TEST(CvBridgeTypeAdapterTest, malformedImage)
     std::invalid_argument);
 }
 
+// mono16 is unsigned: values above 32767 must not become negative
+TEST(CvBridgeTypeAdapterTest, mono16IsUnsigned)
+{
+  const cv_bridge::ROSCvMatContainer container(
+    cv::Mat(3, 4, CV_16UC1, cv::Scalar(40000)), std_msgs::msg::Header());
+  sensor_msgs::msg::Image image;
+  ASSERT_NO_THROW(Adapter::convert_to_ros_message(container, image));
+  EXPECT_EQ(image.encoding, "mono16");
+
+  cv_bridge::ROSCvMatContainer received;
+  Adapter::convert_to_custom(image, received);
+  ASSERT_EQ(received.cv_mat().type(), CV_16UC1);
+  EXPECT_EQ(received.cv_mat().at<uint16_t>(2, 3), 40000);
+}
+
 // A well formed message is still accepted, and its data is referenced by the cv::Mat
 TEST(CvBridgeTypeAdapterTest, wellFormedImage)
 {

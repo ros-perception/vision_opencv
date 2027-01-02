@@ -41,7 +41,7 @@ encoding2mat_type(const std::string & encoding)
   } else if (encoding == "bgr8") {
     return CV_8UC3;
   } else if (encoding == "mono16") {
-    return CV_16SC1;
+    return CV_16UC1;
   } else if (encoding == "rgba8") {
     return CV_8UC4;
   } else if (encoding == "bgra8") {

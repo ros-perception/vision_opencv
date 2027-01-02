@@ -126,7 +126,8 @@ ROSCvMatContainer::ROSCvMatContainer(
       "unique_sensor_msgs_image cannot be nullptr"
 ).pointer->header),
   frame_(mat_referencing_image(*unique_sensor_msgs_image)),
-  storage_(std::move(unique_sensor_msgs_image))
+  storage_(std::move(unique_sensor_msgs_image)),
+  encoding_override_(std::get<std::unique_ptr<sensor_msgs::msg::Image>>(storage_)->encoding)
 {}
 
 ROSCvMatContainer::ROSCvMatContainer(
@@ -136,7 +137,8 @@ ROSCvMatContainer::ROSCvMatContainer(
       "shared_sensor_msgs_image cannot be nullptr"
 ).pointer->header),
   frame_(mat_referencing_image(*shared_sensor_msgs_image)),
-  storage_(shared_sensor_msgs_image)
+  storage_(shared_sensor_msgs_image),
+  encoding_override_(shared_sensor_msgs_image->encoding)
 {}
 
 ROSCvMatContainer::ROSCvMatContainer(

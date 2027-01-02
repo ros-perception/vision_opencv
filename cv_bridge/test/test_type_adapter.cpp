@@ -16,6 +16,9 @@
 
 #include <memory>
 #include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
 
 #include "cv_bridge/cv_mat_sensor_msgs_image_type_adapter.hpp"
 
@@ -87,4 +90,43 @@ TEST(CvBridgeTypeAdapterTest, wellFormedImage)
   padded.step = 16;
   padded.data.resize(16 * 3);
   EXPECT_NO_THROW(Adapter::convert_to_custom(padded, container));
+}
+
+// The type of a cv::Mat does not say what its channels mean, so the container has to remember
+// the encoding of a received image to send it on
+TEST(CvBridgeTypeAdapterTest, receivedImageKeepsItsEncoding)
+{
+  const std::vector<std::pair<std::string, uint32_t>> encodings{
+    {"mono8", 1}, {"bgr8", 3}, {"rgb8", 3}, {"bgra8", 4}, {"rgba8", 4}, {"mono16", 2},
+    {"32FC1", 4}, {"yuv422", 2}, {"nv12", 1}, {"nv21", 1}};
+  for (const auto & [encoding, pixel_size] : encodings) {
+    SCOPED_TRACE(encoding);
+    sensor_msgs::msg::Image image = makeImage(4, 6);
+    image.encoding = encoding;
+    image.step = 4 * pixel_size;
+    image.data.resize(image.step * (encoding[0] == 'n' ? 9 : 6));
+
+    cv_bridge::ROSCvMatContainer container;
+    Adapter::convert_to_custom(image, container);
+    sensor_msgs::msg::Image result;
+    ASSERT_NO_THROW(Adapter::convert_to_ros_message(container, result));
+    EXPECT_EQ(result, image);
+
+    const cv_bridge::ROSCvMatContainer shared(std::make_shared<sensor_msgs::msg::Image>(image));
+    ASSERT_NO_THROW(Adapter::convert_to_ros_message(shared, result));
+    EXPECT_EQ(result, image);
+  }
+}
+
+TEST(CvBridgeTypeAdapterTest, copyKeepsTheEncodingOverride)
+{
+  const cv_bridge::ROSCvMatContainer container(
+    cv::Mat(3, 4, CV_8UC3, cv::Scalar(255, 0, 0)), std_msgs::msg::Header(), false, "rgb8");
+
+  const cv_bridge::ROSCvMatContainer copied(container);
+  EXPECT_EQ(copied.get_sensor_msgs_msg_image_pointer_copy()->encoding, "rgb8");
+
+  cv_bridge::ROSCvMatContainer assigned;
+  assigned = container;
+  EXPECT_EQ(assigned.get_sensor_msgs_msg_image_pointer_copy()->encoding, "rgb8");
 }

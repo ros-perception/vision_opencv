@@ -83,7 +83,8 @@ public:
   /// Copy constructor, which makes a deep copy of the cv::Mat.
   CV_BRIDGE_PUBLIC
   explicit ROSCvMatContainer(const ROSCvMatContainer & other)
-  : header_(other.header_), frame_(other.frame_.clone()), is_bigendian_(other.is_bigendian_)
+  : header_(other.header_), frame_(other.frame_.clone()), is_bigendian_(other.is_bigendian_),
+    encoding_override_(other.encoding_override_)
   {
     if (std::holds_alternative<std::shared_ptr<sensor_msgs::msg::Image>>(other.storage_)) {
       storage_ = std::get<std::shared_ptr<sensor_msgs::msg::Image>>(other.storage_);
@@ -101,6 +102,7 @@ public:
       header_ = other.header_;
       frame_ = other.frame_.clone();
       is_bigendian_ = other.is_bigendian_;
+      encoding_override_ = other.encoding_override_;
       if (std::holds_alternative<std::shared_ptr<sensor_msgs::msg::Image>>(other.storage_)) {
         storage_ = std::get<std::shared_ptr<sensor_msgs::msg::Image>>(other.storage_);
       } else if (std::holds_alternative<std::unique_ptr<sensor_msgs::msg::Image>>(other.storage_)) {
@@ -199,7 +201,8 @@ public:
   bool
   is_bigendian() const;
 
-  /// Return the encoding override if provided.
+  /// Return the encoding override if provided, or the encoding of the sensor_msgs::msg::Image
+  /// this was constructed from.
   CV_BRIDGE_PUBLIC
   std::optional<std::string>
   encoding_override() const;

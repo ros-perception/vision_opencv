@@ -17,6 +17,8 @@
 #include <memory>
 #include <stdexcept>
 
+#include <opencv2/core.hpp>
+
 #include "cv_bridge/cv_mat_sensor_msgs_image_type_adapter.hpp"
 
 using Adapter = rclcpp::TypeAdapter<cv_bridge::ROSCvMatContainer, sensor_msgs::msg::Image>;
@@ -38,6 +40,24 @@ sensor_msgs::msg::Image makeImage(uint32_t width, uint32_t height)
   return image;
 }
 }  // namespace
+
+// The rows of a cropped cv::Mat are not contiguous, and its last row ends before a full step
+TEST(CvBridgeTypeAdapterTest, croppedMat)
+{
+  const sensor_msgs::msg::Image full = makeImage(8, 6);
+  const cv::Mat mat(6, 8, CV_8UC3, const_cast<uint8_t *>(full.data.data()), full.step);
+  const cv::Mat cropped = mat(cv::Rect(5, 2, 3, 4));
+  const cv_bridge::ROSCvMatContainer container(cropped, std_msgs::msg::Header());
+
+  sensor_msgs::msg::Image image;
+  Adapter::convert_to_ros_message(container, image);
+  EXPECT_EQ(image.width, 3u);
+  EXPECT_EQ(image.height, 4u);
+  EXPECT_EQ(image.step, 3u * 3u);
+  ASSERT_EQ(image.data.size(), 3u * 3u * 4u);
+  const cv::Mat result(4, 3, CV_8UC3, image.data.data(), image.step);
+  EXPECT_EQ(cv::norm(result, cropped, cv::NORM_INF), 0.0);
+}
 
 // A message received from the network must not produce a cv::Mat larger than its data
 TEST(CvBridgeTypeAdapterTest, malformedImage)
